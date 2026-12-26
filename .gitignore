@@ -1,0 +1,10 @@
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/coverage/
+.npm-cache/
+.env*
+!.env.example
+*.log
+.DS_Store
+Synexa/
