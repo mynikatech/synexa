@@ -8,3 +8,6 @@ frontend/coverage/
 *.log
 .DS_Store
 Synexa/
+
+# Local video experiments
+/experiments/
