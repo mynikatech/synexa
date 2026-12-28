@@ -23,3 +23,32 @@ describe("backup and persistence", () => {
   it("round trips JSON and strips private details from Markdown", () => { const c = sample(); c.responses = [{ ...emptyResponse(c.participants[0].id, 1, "ChatGPT"), submitted: "test response", sourceUrl: "https://secret.example/", editorialNotes: "private notes", actualPrompt: "private prompt" }]; expect(importJson(exportJson(c))).toEqual(c); const m = markdown(c, false); expect(m).toContain("test response"); expect(m).not.toContain("ChatGPT"); expect(m).not.toContain("secret.example"); expect(m).not.toContain("private notes"); expect(m).not.toContain("private prompt"); expect(() => importJson("{" )).toThrow(); expect(() => importJson('{"schema":1}')).toThrow(); });
   it("reports quota and detects stale writes", () => { const values = new Map<string, string>(); const storage = { getItem: (key: string) => values.get(key) || null, setItem: (key: string, value: string) => { values.set(key, value); } }; const base = loadStore(storage, initialProviders); const saved = saveStore(storage, base); expect(saved.version).toBe(1); expect(() => saveStore(storage, base)).toThrow(/Another tab/); expect(() => saveStore({ getItem: () => null, setItem: () => { throw new Error("quota"); } }, base)).toThrow(/quota/); });
 });
+
+
+describe("structured evidence and round context", () => {
+  it("introduces evidence in its chosen round without leaking it into earlier prompts", () => {
+    const c = { ...sample(), evidence: [
+      { id: "e-1", title: "New data", content: "New evidence appears later", sourceLabel: "Independent archive", sourceUrl: "https://example.org/data", introducedRound: 2, reviewStatus: "unreviewed" as const }
+    ], roundBriefings: [{ round: 2, text: "Compare this development with initial claims." }] };
+    expect(validateManual(c)).toBeNull();
+    const first = participantPrompt(c, c.participants[0], 1);
+    const second = participantPrompt(c, c.participants[0], 2);
+    expect(first).not.toContain("New evidence appears later");
+    expect(first).not.toContain("Compare this development");
+    expect(second).toContain("New evidence appears later");
+    expect(second).toContain("Compare this development");
+    expect(second).toContain("NOT independently verified");
+    expect(moderatorPrompt(c)).toContain("New evidence appears later");
+    expect(importJson(exportJson(c))).toEqual(c);
+  });
+  it("rejects malformed evidence and accepts draft editing plus legacy councils", () => {
+    const c = sample();
+    expect(validateManual(c)).toBeNull();
+    const item = { id: "a", title: "Test", content: "Claim", sourceLabel: "", sourceUrl: "", introducedRound: 1, reviewStatus: "unreviewed" as const };
+    expect(validateManual({ ...c, evidence: [{ ...item, sourceUrl: "http://unsafe.test" }] })).toMatch(/HTTPS/);
+    expect(validateManual({ ...c, evidence: [item, item] })).toBeTruthy();
+    expect(() => importJson(exportJson({ ...c, evidence: [{ ...item, introducedRound: 9 }] }))).toThrow(/evidence or round context/);
+    expect(validateManual({ ...c, roundBriefings: [{ round: 2, text: "A" }, { round: 2, text: "B" }] })).toBeTruthy();
+    expect(importJson(exportJson({ ...c, status: "DRAFT", evidence: [{ ...item, title: "", content: "" }] })).evidence?.[0].title).toBe("");
+  });
+});

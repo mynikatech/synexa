@@ -1,6 +1,6 @@
 import { type ManualCouncil, type PromptSnapshot, type Provenance, type Response, setResponse, roundComplete } from "./manual";
 
-export const promptTemplateVersion = "synexa-manual-1";
+export const promptTemplateVersion = "synexa-manual-2";
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
