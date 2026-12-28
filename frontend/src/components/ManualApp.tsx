@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   canComplete,
   categories,
   discussionTypes,
   duplicate,
   maxRound,
+  isCouncilReadOnly,
+  isTerminal,
   newManual,
   olympic,
   participant,
@@ -32,6 +34,8 @@ import {
 } from "@/lib/manual-storage";
 import { useManualStore } from "@/lib/use-manual-store";
 import { moderatorPrompt, participantPrompt } from "@/lib/prompts";
+import { evidenceLocked, availableEvidenceRounds, changeEvidence } from "@/lib/evidence";
+import { looksLikePrompt } from "@/lib/prompt-detection";
 import {
   addEditorial,
   contextReferences,
@@ -167,11 +171,13 @@ export default function ManualApp({
   function changeView(next: typeof view) {
     setError("");
     setNotice("");
+    setEdit(false);
     setView(next);
   }
   const council = store?.councils.find((c) => c.id === id);
   function update(c: ManualCouncil) {
     if (!store) return false;
+    if (store.councils.some(x => x.id === c.id && isTerminal(x))) { showError("This council is read-only."); return false; }
     return persist({
       ...store,
       councils: store.councils.map((x) =>
@@ -583,6 +589,7 @@ export default function ManualApp({
           }}
         >
           <Workspace
+            key={council.id}
             c={council}
             error={error}
             saved={saved}
@@ -602,7 +609,7 @@ export default function ManualApp({
       {council && view === "review" && (
         <Review
           c={council}
-          readOnly={locked}
+          readOnly={locked || !saved}
           blind={blindPreview}
           setBlind={setBlindPreview}
           update={update}
@@ -1235,8 +1242,83 @@ function Configuration({
   );
 }
 
+/** Live evidence is saved explicitly, so invalid partial input never reaches IndexedDB. */
+function EvidenceManager({ c, update }: { c: ManualCouncil; update: (c: ManualCouncil) => boolean }) {
+  const [draft, setDraft] = useState<CouncilEvidence | null>(null);
+  const [error, setError] = useState("");
+  const rounds = availableEvidenceRounds(c);
+  const entries = c.evidence ?? [];
+  const previous = draft ? entries.find(item => item.id === draft.id) ?? null : null;
+  const locked = !!previous && evidenceLocked(c, previous.introducedRound);
+  const readOnly = isCouncilReadOnly(c);
+  const set = (partial: Partial<CouncilEvidence>) => {
+    setError("");
+    setDraft(old => old ? { ...old, ...partial } : null);
+  };
+  function commit(before: CouncilEvidence | null, after: CouncilEvidence | null) {
+    setError("");
+    try {
+      if (update(changeEvidence(c, before, after))) setDraft(null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Evidence could not be saved."); }
+  }
+  return (
+    <div className="manual-stack">
+      <h3>Structured evidence</h3>
+      <p className="manual-help">Evidence is available in its introduction round and all subsequent rounds. It is not independently verified by Synexa. Once any response from that round or a later round is submitted, the entry is locked.</p>
+      {entries.length === 0 && <p>No structured evidence supplied.</p>}
+      {entries.map(item => (
+        <article className="participant-config" key={item.id}>
+          <div className="manual-row">
+            <strong>{item.title}</strong>
+            <span className="badge">Round {item.introducedRound} · {evidenceLocked(c, item.introducedRound) ? "Locked" : "Editable"}</span>
+          </div>
+          <p>{item.reviewStatus === "reviewed" ? "Administrator-reviewed (not independently verified)" : item.reviewStatus === "disputed" ? "Disputed" : "Unreviewed"}</p>
+          <p className="preserve">{item.content}</p>
+          {(item.sourceLabel || item.sourceUrl) && <p className="preserve">{item.sourceLabel}{item.sourceUrl && " · " + item.sourceUrl}</p>}
+          {!evidenceLocked(c, item.introducedRound) && <Buttons>
+            <button className="button secondary" disabled={!!draft} onClick={() => { setError(""); setDraft({...item}); }}>Edit evidence</button>
+            <button className="button secondary" disabled={!!draft} onClick={() => { if (window.confirm("Remove this unused evidence? Its history will be retained.")) commit(item, null); }}>Remove evidence</button>
+          </Buttons>}
+        </article>
+      ))}
+      {!draft && <button className="button secondary" disabled={readOnly || !rounds.length || entries.length >= 24} onClick={() => {
+        setError("");
+        setDraft({ id: crypto.randomUUID(), title: "", content: "", sourceLabel: "", sourceUrl: "", introducedRound: rounds.includes(c.currentRound) ? c.currentRound : rounds[0], reviewStatus: "unreviewed" });
+      }}>+ Add evidence</button>}
+      {!rounds.length && <p className="manual-help">No rounds are currently available for new evidence.</p>}
+      {draft && <div className="participant-config">
+        <h3>{previous ? "Edit evidence" : "Add evidence"}</h3>
+        <fieldset disabled={readOnly || locked}>
+          <Field title="Evidence title"><input maxLength={160} value={draft.title} onChange={e => set({title:e.target.value})} /></Field>
+          <Field title="Claim or evidence text"><textarea maxLength={8000} value={draft.content} onChange={e => set({content:e.target.value})} /></Field>
+          <Field title="Source label (optional)"><input maxLength={200} value={draft.sourceLabel} onChange={e => set({sourceLabel:e.target.value})} /></Field>
+          <Field title="HTTPS source URL (optional)"><input maxLength={2000} value={draft.sourceUrl} onChange={e => set({sourceUrl:e.target.value})} /></Field>
+          <Field title="Introduce in round"><select value={draft.introducedRound} onChange={e => set({introducedRound:Number(e.target.value)})}>
+            {rounds.map(round => <option key={round} value={round}>Round {round}</option>)}
+          </select></Field>
+          <Field title="Administrator review status"><select value={draft.reviewStatus} onChange={e => set({reviewStatus:e.target.value as CouncilEvidence["reviewStatus"]})}>
+            <option value="unreviewed">Unreviewed</option><option value="reviewed">Administrator-reviewed</option><option value="disputed">Disputed</option>
+          </select></Field>
+          <button className="button" disabled={!rounds.includes(draft.introducedRound)} onClick={() => commit(previous, draft)}>Save evidence</button>
+        </fieldset>
+        <button className="button secondary" onClick={() => { setDraft(null); setError(""); }}>Cancel</button>
+      </div>}
+      {error && <p role="alert" className="warning">{error}</p>}
+      {!!c.evidenceHistory?.length && <details>
+        <summary>Evidence history ({c.evidenceHistory.length})</summary>
+        {[...c.evidenceHistory].reverse().map(event => <article key={event.id} className="entry">
+          <strong>{event.before ? event.after ? "Edited" : "Removed" : "Added"} · {localTimestamp(event.createdAt)}</strong>
+          {([["Before",event.before],["After",event.after]] as const).map(([name,item]) => item && <div key={name}>
+            <p>{name}: {item.title} · Round {item.introducedRound} · {item.reviewStatus}</p><p className="preserve">{item.content}</p><p className="preserve">{item.sourceLabel} {item.sourceUrl}</p>
+          </div>)}
+        </article>)}
+      </details>}
+    </div>
+  );
+}
+
 function Workspace({
-  c,
+  c: storedCouncil,
   error,
   saved,
   update,
@@ -1264,6 +1346,10 @@ function Workspace({
   onReview: () => void;
   onDuplicate: () => void;
 }) {
+  const [viewSelection, setViewSelection] = useState<{currentRound: number; currentParticipant: string} | null>(null);
+  const frozen = isCouncilReadOnly(storedCouncil);
+  // A paused or terminal council remains navigable without mutating its persisted record.
+  const c = useMemo(() => frozen && viewSelection ? { ...storedCouncil, ...viewSelection } : storedCouncil, [frozen, storedCouncil, viewSelection]);
   const [selectedPrompt, setSelectedPrompt] = useState("");
   const [revisionKind, setRevisionKind] = useState<
     "corrected-capture" | "new-response" | "editorial"
@@ -1280,7 +1366,7 @@ function Workspace({
     ? moderatorPrompt(c)
     : participantPrompt(c, p, c.currentRound);
   const prompt =
-    r.status === "SUBMITTED" && !edit
+    r.status === "SUBMITTED" && (!edit || frozen)
       ? r.actualPrompt
       : (r.promptEdit ?? generated);
   const refs = contextReferences(
@@ -1298,10 +1384,9 @@ function Workspace({
   );
   const totals = progress(c);
   const readonly =
-    c.status === "PAUSED" ||
-    c.status === "CANCELLED" ||
-    (c.status === "COMPLETED" && !edit) ||
+    frozen ||
     (r.status === "SUBMITTED" && !edit);
+  const promptPasted = !readonly && looksLikePrompt(r.draft, [...new Set([generated, prompt, r.actualPrompt, r.generatedPrompt, ...history.prompts.map(s => s.text), ...[...c.responses, c.moderator].flatMap(response => [response.actualPrompt, response.generatedPrompt, ...provenanceOf(response).prompts.map(s => s.text)])])]);
   useEffect(() => {
     if (
       !saved ||
@@ -1327,6 +1412,7 @@ function Workspace({
     );
   }, [c, r, generated, refs, history, saved, readonly, moderation, update]);
   function saveResponse(next: Response) {
+    if (frozen) return false;
     responseRef.current = next;
     return update(
       moderation
@@ -1367,6 +1453,7 @@ function Workspace({
     setSelectedPrompt("");
     setReason("");
     setRevisionKind("corrected-capture");
+    if (frozen) { setViewSelection({ currentRound: round, currentParticipant: participantId }); return; }
     const current = responseRef.current;
     const base = current.provenance
       ? moderation
@@ -1376,6 +1463,7 @@ function Workspace({
     update({ ...base, currentRound: round, currentParticipant: participantId });
   }
   function nextIncomplete(base = c) {
+    if (frozen) return false;
     setError("");
     setNotice("");
     setSelectedPrompt("");
@@ -1410,6 +1498,7 @@ function Workspace({
     }
   }
   function submit(goNext: boolean) {
+    if (readonly) return;
     try {
       if (!r.draft.trim()) {
         setError("Enter a response.");
@@ -1419,6 +1508,11 @@ function Workspace({
       if (r.submitted && !reason.trim()) {
         setError("Enter a reason for the revision.");
         focusField("Reason for revision");
+        return;
+      }
+      if (promptPasted && !window.confirm("The response appears to contain a Synexa-generated prompt. Check that you pasted the AI response, not the original prompt. Submit anyway?")) {
+        setError("Submission cancelled. Replace the pasted prompt with the AI response, or explicitly confirm the override.");
+        focusField("Response editor");
         return;
       }
       if (revisionKind === "editorial" && r.submitted) {
@@ -1488,7 +1582,7 @@ function Workspace({
     }
   }
   async function copyPrompt() {
-    if (copying) return;
+    if (copying || frozen) return;
     setCopying(true);
     try {
       const result = await copyPromptVersion(
@@ -1540,30 +1634,34 @@ function Workspace({
           <>
             <button
               className="button secondary"
-              onClick={() =>
+              disabled={!saved}
+              onClick={() => {
+                setEdit(false);
+                setViewSelection(null);
                 update({
-                  ...c,
+                  ...storedCouncil,
                   status: paused
-                    ? c.pausedFrom ||
-                      (c.currentRound === 0
+                    ? storedCouncil.pausedFrom ||
+                      (storedCouncil.currentRound === 0
                         ? "MODERATION_PENDING"
                         : "IN_DISCUSSION")
                     : "PAUSED",
                   pausedFrom: paused ? undefined : c.status,
-                })
-              }
+                });
+              }}
             >
               {paused ? "Resume Council" : "Pause Council"}
             </button>
             <button
               className="button secondary"
+              disabled={!saved}
               onClick={() => {
                 if (
                   window.confirm(
                     "Cancel this council? All responses will be preserved.",
                   )
                 )
-                  update({ ...c, status: "CANCELLED" });
+                  { setEdit(false); setViewSelection(null); update({ ...storedCouncil, status: "CANCELLED" }); }
               }}
             >
               Cancel Council
@@ -1598,6 +1696,11 @@ function Workspace({
           {saved ? "Saved locally" : "Saving or unsaved — check storage status"}
         </span>
       </div>
+      {frozen && (
+        <p className="manual-help" role="status">
+          {paused ? "Council paused — resume to continue editing." : "This council is read-only. You can view the discussion and its history, export it, or duplicate it."}
+        </p>
+      )}
       <div className="manual-workspace">
         <aside className="panel manual-nav">
           <h2>Rounds</h2>
@@ -1647,7 +1750,7 @@ function Workspace({
                   </small>
                 </button>
               ))}
-              <button onClick={() => nextIncomplete()}>
+              <button disabled={frozen} onClick={() => nextIncomplete()}>
                 Next incomplete →
               </button>
             </>
@@ -1671,7 +1774,7 @@ function Workspace({
               </div>
               <span className="badge">{label(r.status)}</span>
             </div>
-            {moderation && (
+            {moderation && !frozen && (
               <p>
                 Use a separate external conversation. The moderator is not an
                 authoritative fact verifier.
@@ -1695,11 +1798,7 @@ function Workspace({
                   <textarea
                     maxLength={6000}
                     disabled={
-                      ["PAUSED", "CANCELLED", "COMPLETED"].includes(c.status) ||
-                      c.responses.some(
-                        (x) => x.round >= c.currentRound && !!x.submitted,
-                      ) ||
-                      !!c.moderator.submitted
+                      evidenceLocked(c, c.currentRound)
                     }
                     value={
                       (c.roundBriefings || []).find(
@@ -1719,15 +1818,17 @@ function Workspace({
                     }
                   />
                 </Field>
+                <EvidenceManager c={c} update={update} />
               </details>
             )}
+            {moderation && <details><summary>Structured evidence</summary><EvidenceManager c={c} update={update} /></details>}
             <details open>
-              <summary>Generated prompt and customisation</summary>
+              <summary>{frozen ? "Prompt (read-only)" : "Generated prompt and customisation"}</summary>
               {!moderation && (
                 <Field title="Context for future prompts">
                   <select
                     disabled={
-                      c.status === "CANCELLED" || c.status === "COMPLETED"
+                      frozen
                     }
                     value={c.context}
                     onChange={(e) =>
@@ -1752,12 +1853,14 @@ function Workspace({
                   </span>
                 )}
               </p>
-              <Field title="Prompt (editable)">
+              <Field title={readonly ? "Prompt (read-only)" : "Prompt (editable)"}>
                 <textarea
                   className="prompt-editor"
+                  disabled={frozen}
                   readOnly={readonly}
                   value={prompt}
                   onChange={(e) => {
+                    if (readonly) return;
                     setSelectedPrompt("");
                     saveResponse({
                       ...responseRef.current,
@@ -1791,6 +1894,9 @@ function Workspace({
                   }}
                 />
               </Field>
+              {!readonly && r.promptEdit !== null && r.promptEdit !== generated && (
+                <p className="manual-help">A custom prompt is active. New briefing or evidence changes are reflected in the generated prompt; restore it or update your custom text to include them.</p>
+              )}
               {!readonly && promptMismatch && (
                 <p className="warning">
                   The current prompt differs from the last successfully copied
@@ -1831,7 +1937,7 @@ function Workspace({
               <Buttons>
                 <button
                   className="button"
-                  disabled={copying}
+                  disabled={copying || frozen}
                   onClick={copyPrompt}
                 >
                   Copy {moderation ? "Moderator " : ""}Prompt
@@ -1854,7 +1960,7 @@ function Workspace({
                 >
                   Restore generated prompt
                 </button>
-                <ProviderLink provider={provider} />
+                {!frozen && <ProviderLink provider={provider} />}
               </Buttons>
             </details>
           </div>
@@ -1862,10 +1968,10 @@ function Workspace({
             <h2>
               {moderation ? "Moderator assessment" : "Pasted AI response"}
             </h2>
-            <p>
+            {!frozen && <p>
               Paste the external response as plain text or Markdown. Synexa does
               not generate responses in Manual Mode.
-            </p>
+            </p>}
             {r.status === "NEEDS_REVIEW" && (
               <p className="warning">
                 An earlier response changed. Review this response and prompt
@@ -1908,13 +2014,16 @@ function Workspace({
                 </Field>
               </>
             )}
-            <Field title="Response editor">
+            {promptPasted && <p className="warning" role="alert">This looks like a Synexa-generated prompt rather than an AI response. Check the pasted text before submitting.</p>}
+            <Field title={frozen ? "Response (read-only)" : "Response editor"}>
               <textarea
                 className="response-editor"
+                disabled={frozen}
                 value={r.draft}
                 readOnly={readonly}
                 onPaste={pasteResponse}
                 onChange={(e) => {
+                  if (readonly) return;
                   const current = responseRef.current;
                   saveResponse({
                     ...current,
@@ -1941,6 +2050,7 @@ function Workspace({
               <summary>Private administrative details</summary>
               <Field title="Source conversation URL">
                 <input
+                  disabled={frozen}
                   readOnly={readonly}
                   value={r.sourceUrl}
                   onChange={(e) =>
@@ -1950,6 +2060,7 @@ function Workspace({
               </Field>
               <Field title="Editorial notes">
                 <textarea
+                  disabled={frozen}
                   readOnly={readonly}
                   value={r.editorialNotes}
                   onChange={(e) =>
@@ -1959,6 +2070,7 @@ function Workspace({
               </Field>
               <Field title="Verification notes">
                 <textarea
+                  disabled={frozen}
                   readOnly={readonly}
                   value={r.verificationNotes}
                   onChange={(e) =>
@@ -1975,7 +2087,7 @@ function Workspace({
             <Buttons>
               {r.status === "SUBMITTED" &&
               !edit &&
-              !["PAUSED", "CANCELLED"].includes(c.status) ? (
+              !frozen ? (
                 <button
                   className="button secondary"
                   onClick={() => {
@@ -2043,7 +2155,7 @@ function Workspace({
                         Save and Next →
                       </button>
                     )}
-                  {edit && (
+                  {edit && !frozen && (
                     <button
                       className="button secondary"
                       onClick={() => {
@@ -2122,8 +2234,7 @@ function Review({
           disabled={
             readOnly ||
             !ready ||
-            c.status === "CANCELLED" ||
-            c.status === "COMPLETED"
+            isCouncilReadOnly(c)
           }
           onClick={() =>
             update({
@@ -2179,6 +2290,15 @@ function Review({
             {r.label || "Reference"}: {r.url}
           </p>
         ))}
+        {!blind && (
+          <details><summary>Structured evidence and round briefings</summary>
+            {(c.evidence ?? []).map(item => <article className="entry" key={item.id}>
+              <strong>{item.title} · Round {item.introducedRound} · {item.reviewStatus} (not independently verified)</strong>
+              <p className="preserve">{item.content}</p><p className="preserve">{item.sourceLabel} {item.sourceUrl}</p>
+            </article>)}
+            {(c.roundBriefings ?? []).filter(b => b.text.trim()).map(b => <article key={b.round} className="entry"><strong>Round {b.round} briefing</strong><p className="preserve">{b.text}</p></article>)}
+          </details>
+        )}
         {c.completedAt && <p>Completed {localTimestamp(c.completedAt)}</p>}
       </div>
       {Array.from({ length: c.rounds }, (_, i) => i + 1).map((n) => (

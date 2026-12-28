@@ -1,6 +1,6 @@
-import { type ManualCouncil, type PromptSnapshot, type Provenance, type Response, setResponse, roundComplete } from "./manual";
+import { type ManualCouncil, type PromptSnapshot, type Provenance, type Response, setResponse, roundComplete, assertCouncilWritable } from "./manual";
 
-export const promptTemplateVersion = "synexa-manual-2";
+export const promptTemplateVersion = "synexa-manual-3";
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
@@ -55,6 +55,7 @@ export function resolvePromptSelection(r: Response, generated: string, actual: s
   return { ...prepared, chosen };
 }
 export function submitCapture(c: ManualCouncil, r: Response, generated: string, promptId: string, kind: "corrected-capture" | "new-response", reason: string, moderator: boolean): ManualCouncil {
+  assertCouncilWritable(c);
   if (!r.draft.trim()) throw new Error("A response cannot be empty.");
   const p = provenanceOf(r); if (!p.prompts.some(s => s.id === promptId)) throw new Error("Select a prompt snapshot.");
   if (r.submitted && !reason.trim()) throw new Error("Provide a reason for the new capture.");

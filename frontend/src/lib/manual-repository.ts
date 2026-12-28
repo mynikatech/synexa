@@ -1,5 +1,6 @@
 import { importJson, manualKey, type ManualStore } from "./manual-storage";
-import type { ManualCouncil, Provider } from "./manual";
+import { isTerminal, type ManualCouncil, type Provider } from "./manual";
+import { assertEvidenceTransition } from "./evidence";
 import { assertAppendOnly, validateProvenance } from "./provenance";
 
 /** Schema 1 stores each legacy council verbatim. The repository revision is separate
@@ -104,7 +105,17 @@ export async function openManualRepository(options: { factory: IDBFactory; stora
         if (storage.getItem(manualKey) !== meta.legacySource) throw new Error("Legacy localStorage changed after migration. Export your unsaved work and the legacy backup before resolving the conflict.");
         if (!current || current.version !== next.version) throw new Error("Another tab changed this data. Export your unsaved work and reload before continuing.");
         if (current.councils.some(c => !next.councils.some(n => n.id === c.id))) throw new Error("Refusing to remove existing councils from storage.");
-        for (const council of next.councils) { const old = current.councils.find(c => c.id === council.id); if (old) { assertAppendOnly(old.moderator, council.moderator); for (const response of old.responses) { const replacement = council.responses.find(r => r.round === response.round && r.participantId === response.participantId); if (response.provenance && !replacement) throw new Error("Existing provenance cannot be removed."); if (replacement) assertAppendOnly(response, replacement); } } if (!old || !same(old, council)) await request(tx.objectStore("councils").put(council)); }
+        for (const council of next.councils) { const old = current.councils.find(c => c.id === council.id); if (old) {
+          if (isTerminal(old) && !same(old, council)) throw new Error("Completed and cancelled councils are immutable.");
+          if (old.status === "PAUSED" && !same(old, council)) {
+            const resumed = old.pausedFrom || (old.currentRound === 0 ? "MODERATION_PENDING" : "IN_DISCUSSION");
+            // Only resume/cancel is permitted. No edits may be bundled with the transition.
+            const allowed = council.status === "CANCELLED" ? { ...old, status: "CANCELLED", updatedAt: council.updatedAt } :
+              council.status === resumed ? { ...old, status: resumed, pausedFrom: undefined, updatedAt: council.updatedAt } : null;
+            if (!allowed || !same(allowed, council)) throw new Error("Paused councils are read-only until resumed.");
+          }
+          assertEvidenceTransition(old, council);
+          assertAppendOnly(old.moderator, council.moderator); for (const response of old.responses) { const replacement = council.responses.find(r => r.round === response.round && r.participantId === response.participantId); if (response.provenance && !replacement) throw new Error("Existing provenance cannot be removed."); if (replacement) assertAppendOnly(response, replacement); } } if (!old || !same(old, council)) await request(tx.objectStore("councils").put(council)); }
         const saved: ManualStore = { ...next, version: next.version + 1 };
         await request(tx.objectStore("meta").put({ ...meta, version: saved.version, sequence: saved.sequence, providers: saved.providers, order: saved.councils.map(c => c.id) } satisfies Meta));
         if (!same(await readStore(tx), saved)) throw new Error("Save verification failed. Transaction aborted.");
