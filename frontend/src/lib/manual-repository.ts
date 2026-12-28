@@ -1,5 +1,6 @@
 import { importJson, manualKey, type ManualStore } from "./manual-storage";
 import type { ManualCouncil, Provider } from "./manual";
+import { assertAppendOnly, validateProvenance } from "./provenance";
 
 /** Schema 1 stores each legacy council verbatim. The repository revision is separate
  * from the legacy council schema and is incremented atomically for each write. */
@@ -36,6 +37,7 @@ export function inventoryLegacy(raw: string | null): Inventory {
       const responseKeys = new Set<string>();
       const responseStatuses = ["NOT_STARTED", "PROMPT_COPIED", "DRAFT_SAVED", "SUBMITTED", "NEEDS_REVIEW"];
       for (const r of [...c.responses, c.moderator]) {
+        validateProvenance(r);
         if (!responseStatuses.includes(r.status) || r.revisions.some(v => !v || typeof v.text !== "string" || typeof v.prompt !== "string" || typeof v.generatedPrompt !== "string" || typeof v.submittedAt !== "string" || !Number.isInteger(v.revision))) throw new Error(`Invalid response or revision in ${c.reference}.`);
         if (r === c.moderator) continue;
         const key = `${r.round}:${r.participantId}`; if (!participantIds.has(r.participantId) || r.round < 1 || r.round > c.rounds || responseKeys.has(key)) throw new Error(`Invalid or duplicate response in ${c.reference}.`); responseKeys.add(key);
@@ -102,7 +104,7 @@ export async function openManualRepository(options: { factory: IDBFactory; stora
         if (storage.getItem(manualKey) !== meta.legacySource) throw new Error("Legacy localStorage changed after migration. Export your unsaved work and the legacy backup before resolving the conflict.");
         if (!current || current.version !== next.version) throw new Error("Another tab changed this data. Export your unsaved work and reload before continuing.");
         if (current.councils.some(c => !next.councils.some(n => n.id === c.id))) throw new Error("Refusing to remove existing councils from storage.");
-        for (const council of next.councils) { const old = current.councils.find(c => c.id === council.id); if (!old || !same(old, council)) await request(tx.objectStore("councils").put(council)); }
+        for (const council of next.councils) { const old = current.councils.find(c => c.id === council.id); if (old) { assertAppendOnly(old.moderator, council.moderator); for (const response of old.responses) { const replacement = council.responses.find(r => r.round === response.round && r.participantId === response.participantId); if (response.provenance && !replacement) throw new Error("Existing provenance cannot be removed."); if (replacement) assertAppendOnly(response, replacement); } } if (!old || !same(old, council)) await request(tx.objectStore("councils").put(council)); }
         const saved: ManualStore = { ...next, version: next.version + 1 };
         await request(tx.objectStore("meta").put({ ...meta, version: saved.version, sequence: saved.sequence, providers: saved.providers, order: saved.councils.map(c => c.id) } satisfies Meta));
         if (!same(await readStore(tx), saved)) throw new Error("Save verification failed. Transaction aborted.");
