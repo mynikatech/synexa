@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:video": "node scripts/local-video.mjs dev",
     "build": "next build",
     "start": "next start",
+    "start:video": "node scripts/local-video.mjs start",
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

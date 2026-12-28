@@ -1,0 +1,20 @@
+{
+  "format": "synexa-video-script",
+  "schema": 1,
+  "councilReference": "SYN-DEMO",
+  "title": "Should schools adopt a four-day week?",
+  "topic": "School schedules and student wellbeing",
+  "language": "English",
+  "layout": "landscape",
+  "speakers": [
+    {"id":"moderator","label":"Moderator","voice":0},
+    {"id":"participant-1","label":"Alpha","voice":1},
+    {"id":"participant-2","label":"Blaze","voice":2}
+  ],
+  "scenes": [
+    {"id":"scene-001","speakerId":"moderator","round":null,"headline":"One question. Many minds.","narration":"Could a four-day school week improve learning and wellbeing? Our council examines the trade-offs."},
+    {"id":"scene-002","speakerId":"participant-1","round":1,"headline":"The case for a pilot","narration":"A controlled pilot could test transportation savings and teacher wellbeing while preserving instructional hours."},
+    {"id":"scene-003","speakerId":"participant-2","round":1,"headline":"The case for caution","narration":"Changing the school schedule may increase childcare costs. We need evidence before expanding the approach."},
+    {"id":"scene-004","speakerId":"moderator","round":null,"headline":"What is your verdict?","narration":"The council recommends careful testing. Which argument did you find most convincing?"}
+  ]
+}

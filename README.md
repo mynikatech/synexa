@@ -30,6 +30,15 @@ From the review screen, export a **private JSON backup** containing prompts, res
 
 Manual data is stored in IndexedDB, separate from the original simulation localStorage key. On first use, the legacy `synexa-manual-v1` entry is validated and copied transactionally; the original entry is left untouched. If migration or storage fails, SYNEXA offers a read-only recovery view when possible and recovery downloads. Clearing site data, changing browser/profile/device, or exceeding browser storage quota can remove or prevent saving data. Export private backups regularly. A failed save is displayed and changes remain only in the current tab until saved or exported. Concurrent changes are checked transactionally; if a conflict occurs, export unsaved work and reload. Local data and JSON exports are not encrypted by Synexa and may contain sensitive discussion material. Do not enter passwords or API keys. Sending prompts to third-party chats is a separate user action governed by those services' terms and privacy practices. See [the storage schema and recovery guide](docs/manual-storage-schema.md).
 
+## Video Studio
+
+A fully completed manual council can open **Create video** from its review screen.
+Prepare and review an edited recap with moderator/participant narration, then
+export a video script and render it locally to MP4 with FFmpeg. Video drafts
+are separate from council storage; no video is published automatically.
+To enable GUI video generation locally, use `npm run dev:video` from the frontend directory (loopback only). See [the video production guide](docs/video-production.md) for setup, voice
+options, sample script and rendering commands.
+
 ## Checks
 
 Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm audit` from `frontend`. The simulation remains intentionally scripted; manual mode relies entirely on the administrator to obtain and verify external responses. Browser storage is limited and is not a substitute for a backup. Blind preview detects possible provider-name mentions but cannot guarantee anonymity or factual accuracy.

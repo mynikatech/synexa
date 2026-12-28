@@ -5,3 +5,24 @@
 /* Keep frozen council fields legible while clearly indicating they are disabled. */
 .manual input:disabled,.manual textarea:disabled,.manual select:disabled{background:#18212e;color:#aebdca;border-color:#283548;cursor:not-allowed;opacity:1;-webkit-text-fill-color:#aebdca}
 .manual textarea:disabled{resize:none}
+
+/* Video Studio: a separate workspace for a public-facing edited recap. */
+.video-workspace{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+.video-workspace .manual-nav{max-height:760px;overflow-y:auto}
+.video-workspace .manual-nav button{padding:10px 12px}
+.video-preview{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:5%;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 85% 22%,#21355c 0,transparent 55%),#080e1b;border:1px solid #345365;border-radius:8px;min-height:285px}
+.video-preview.portrait{aspect-ratio:9/16;max-width:320px;justify-self:center;align-self:center}
+.video-preview-brand{font-weight:800;letter-spacing:.16em;color:#a1e9e8;font-size:14px}.video-preview-brand span{font-size:9px;color:#92a6b7}
+.video-preview-content{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px}
+.video-preview-content h2{margin:0;color:#f4f7fa;font-size:clamp(18px,2.6vw,30px);line-height:1.15}
+.video-preview-round,.video-preview small{font-size:10px;color:#8de8ea;letter-spacing:.12em}
+.video-preview-avatar{width:52px;height:52px;display:grid;place-items:center;border:2px solid #8de8ea;border-radius:50%;background:#18343c;color:#a1e9e8;font-size:20px;font-weight:bold}
+.video-preview-content p{color:#e1edf5;line-height:1.4;font-size:13px;max-width:90%}
+.video-studio .manual-notice,.video-studio .warning{overflow-wrap:anywhere}
+@media(max-width:780px){.video-workspace{grid-template-columns:1fr}.video-workspace .manual-nav{max-height:300px}.video-preview.landscape{aspect-ratio:16/9;min-height:250px}}
+
+/* Local video renderer */
+.video-render-panel { border-top: 1px solid rgba(148, 163, 184, .18); padding-top: 1.25rem; }
+.video-render-status { border: 1px solid rgba(148, 163, 184, .25); border-radius: .5rem; padding: 1rem; overflow-wrap: anywhere; }
+.video-render-status progress { width: 100%; accent-color: #80d6d5; height: .75rem; }
+.video-render-panel .manual-actions a { text-decoration: none; text-align: center; }

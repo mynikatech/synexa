@@ -48,6 +48,8 @@ import {
   submitCapture,
 } from "@/lib/provenance";
 import { ProvenanceHistory } from "./ProvenanceHistory";
+import { VideoStudio } from "./VideoStudio";
+import { videoEligible } from "@/lib/video";
 import { localTimestamp, promptLabels } from "@/lib/provenance-display";
 
 function download(name: string, text: string, type: string) {
@@ -140,7 +142,7 @@ export default function ManualApp({
   } = useManualStore();
   const [id, setId] = useState<string | null>(null);
   const [view, setView] = useState<
-    "list" | "configure" | "workspace" | "review" | "providers"
+    "list" | "configure" | "workspace" | "review" | "providers" | "video"
   >("list");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -614,7 +616,11 @@ export default function ManualApp({
           setBlind={setBlindPreview}
           update={update}
           onBack={() => changeView("workspace")}
+          onVideo={() => changeView("video")}
         />
+      )}
+      {council && view === "video" && videoEligible(council) && (
+        <VideoStudio key={council.id} c={council} onBack={() => changeView("review")} />
       )}
     </section>
   );
@@ -2187,6 +2193,7 @@ function Review({
   setBlind,
   update,
   onBack,
+  onVideo,
 }: {
   c: ManualCouncil;
   readOnly: boolean;
@@ -2194,6 +2201,7 @@ function Review({
   setBlind: (x: boolean) => void;
   update: (c: ManualCouncil) => boolean;
   onBack: () => void;
+  onVideo: () => void;
 }) {
   const ready = canComplete(c);
   return (
@@ -2202,6 +2210,7 @@ function Review({
         <button className="button secondary" onClick={onBack}>
           ← Workspace
         </button>
+        {videoEligible(c) && <button className="button" onClick={onVideo}>Create video</button>}
         <button className="button secondary" onClick={() => setBlind(!blind)}>
           {blind ? "Administrator view" : "Blind preview"}
         </button>

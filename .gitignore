@@ -11,3 +11,9 @@ Synexa/
 
 # Local video experiments
 /experiments/
+
+# Video rendering artifacts
+__pycache__/
+*.pyc
+/video/output/
+/video/audio/
