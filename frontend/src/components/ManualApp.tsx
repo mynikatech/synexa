@@ -50,6 +50,7 @@ import {
 import { ProvenanceHistory } from "./ProvenanceHistory";
 import { VideoStudio } from "./VideoStudio";
 import { videoEligible } from "@/lib/video";
+import { splitModeratorReport } from "@/lib/spoken-dialogue";
 import { localTimestamp, promptLabels } from "@/lib/provenance-display";
 
 function download(name: string, text: string, type: string) {
@@ -720,7 +721,7 @@ function Configuration({
               <input
                 value={c.language}
                 onChange={(e) => set({ language: e.target.value })}
-                placeholder="English"
+                placeholder="English or Hindi"
               />
             </Field>
           </div>
@@ -2204,6 +2205,7 @@ function Review({
   onVideo: () => void;
 }) {
   const ready = canComplete(c);
+  const report=splitModeratorReport(c.moderator.submitted);
   return (
     <>
       <Buttons>
@@ -2359,8 +2361,11 @@ function Review({
         </div>
       ))}
       <div className="panel review-round">
-        <h2>Moderator assessment</h2>
-        <p className="preserve">{c.moderator.submitted || "Not submitted."}</p>
+        <h2>Moderator research report</h2>
+        <p className="preserve">{report.report || "Not submitted."}</p>
+        {report.report && <button className="button secondary" onClick={()=>download(c.reference+"-research-report.md",report.report,"text/markdown;charset=utf-8")}>Download research report</button>}
+        {report.spoken && <details><summary>Spoken moderator conclusion</summary><p className="preserve">{report.spoken}</p></details>}
+        {report.malformed && <p className="warning">Spoken conclusion markers are incomplete. Review the video narration separately.</p>}
         <p>
           {label(c.moderator.status)} · {wordCount(c.moderator.submitted)} words
         </p>

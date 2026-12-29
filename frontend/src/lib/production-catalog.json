@@ -1,0 +1,717 @@
+{
+  "version": 1,
+  "avatars": [
+    {
+      "id": "adrian",
+      "name": "Adrian",
+      "color": "#8de8ea",
+      "style": "Broadcast host",
+      "version": 1
+    },
+    {
+      "id": "atlas",
+      "name": "Atlas",
+      "color": "#729dff",
+      "style": "Analytical",
+      "version": 1
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "color": "#ffab62",
+      "style": "Energetic",
+      "version": 1
+    },
+    {
+      "id": "titan",
+      "name": "Titan",
+      "color": "#b58aff",
+      "style": "Investigative",
+      "version": 1
+    },
+    {
+      "id": "lyra",
+      "name": "Lyra",
+      "color": "#55d6a0",
+      "style": "Curious",
+      "version": 1
+    },
+    {
+      "id": "athena",
+      "name": "Athena",
+      "color": "#e3a5ed",
+      "style": "Thoughtful",
+      "version": 1
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "color": "#f1d18d",
+      "style": "Expressive",
+      "version": 1
+    },
+    {
+      "id": "nexus",
+      "name": "Nexus",
+      "color": "#9ad8fd",
+      "style": "Digital",
+      "version": 1
+    },
+    {
+      "id": "sage",
+      "name": "Sage",
+      "color": "#b3d197",
+      "style": "Calm",
+      "version": 1
+    },
+    {
+      "id": "vega",
+      "name": "Vega",
+      "color": "#fb8f9c",
+      "style": "Confident",
+      "version": 1
+    },
+    {
+      "id": "ion",
+      "name": "Ion",
+      "color": "#cbd9f5",
+      "style": "Precise",
+      "version": 1
+    },
+    {
+      "id": "sol",
+      "name": "Sol",
+      "color": "#e7b8a2",
+      "style": "Warm",
+      "version": 1
+    }
+  ],
+  "voices": [
+    {
+      "id": "host",
+      "name": "Adrian · US male",
+      "model": "am_michael",
+      "language": "en-us",
+      "speed": 0.99,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "analyst",
+      "name": "Atlas · US male",
+      "model": "am_adam",
+      "language": "en-us",
+      "speed": 0.98,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "energy",
+      "name": "Phoenix · US male",
+      "model": "am_fenrir",
+      "language": "en-us",
+      "speed": 1.04,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "research",
+      "name": "Titan · UK male",
+      "model": "bm_george",
+      "language": "en-gb",
+      "speed": 0.97,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Male"
+    },
+    {
+      "id": "curious",
+      "name": "Lyra · US female",
+      "model": "af_heart",
+      "language": "en-us",
+      "speed": 1.01,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "athena",
+      "name": "Athena · US female",
+      "model": "af_bella",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora · UK female",
+      "model": "bf_emma",
+      "language": "en-gb",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Female"
+    },
+    {
+      "id": "nexus",
+      "name": "Nexus · US male",
+      "model": "am_onyx",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "sage",
+      "name": "Sage · UK male",
+      "model": "bm_lewis",
+      "language": "en-gb",
+      "speed": 0.98,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Male"
+    },
+    {
+      "id": "vega",
+      "name": "Vega · US female",
+      "model": "af_nova",
+      "language": "en-us",
+      "speed": 1.02,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "ion",
+      "name": "Ion · US male",
+      "model": "am_echo",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "sol",
+      "name": "Sol · US female",
+      "model": "af_sarah",
+      "language": "en-us",
+      "speed": 0.99,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "af_alloy",
+      "name": "Alloy · Female",
+      "model": "af_alloy",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "af_aoede",
+      "name": "Aoede · Female",
+      "model": "af_aoede",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "af_jessica",
+      "name": "Jessica · Female",
+      "model": "af_jessica",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "af_kore",
+      "name": "Kore · Female",
+      "model": "af_kore",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "af_nicole",
+      "name": "Nicole · Female",
+      "model": "af_nicole",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "af_river",
+      "name": "River · Female",
+      "model": "af_river",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "af_sky",
+      "name": "Sky · Female",
+      "model": "af_sky",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Female"
+    },
+    {
+      "id": "am_eric",
+      "name": "Eric · Male",
+      "model": "am_eric",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "am_liam",
+      "name": "Liam · Male",
+      "model": "am_liam",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "am_puck",
+      "name": "Puck · Male",
+      "model": "am_puck",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "am_santa",
+      "name": "Santa · Male",
+      "model": "am_santa",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "American English",
+      "gender": "Male"
+    },
+    {
+      "id": "bf_alice",
+      "name": "Alice · Female",
+      "model": "bf_alice",
+      "language": "en-gb",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Female"
+    },
+    {
+      "id": "bf_isabella",
+      "name": "Isabella · Female",
+      "model": "bf_isabella",
+      "language": "en-gb",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Female"
+    },
+    {
+      "id": "bf_lily",
+      "name": "Lily · Female",
+      "model": "bf_lily",
+      "language": "en-gb",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Female"
+    },
+    {
+      "id": "bm_daniel",
+      "name": "Daniel · Male",
+      "model": "bm_daniel",
+      "language": "en-gb",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Male"
+    },
+    {
+      "id": "bm_fable",
+      "name": "Fable · Male",
+      "model": "bm_fable",
+      "language": "en-gb",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "British English",
+      "gender": "Male"
+    },
+    {
+      "id": "ef_dora",
+      "name": "Dora · Female",
+      "model": "ef_dora",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Spanish",
+      "gender": "Female"
+    },
+    {
+      "id": "em_alex",
+      "name": "Alex · Male",
+      "model": "em_alex",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Spanish",
+      "gender": "Male"
+    },
+    {
+      "id": "em_santa",
+      "name": "Santa · Male",
+      "model": "em_santa",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Spanish",
+      "gender": "Male"
+    },
+    {
+      "id": "ff_siwis",
+      "name": "Siwis · Female",
+      "model": "ff_siwis",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "French",
+      "gender": "Female"
+    },
+    {
+      "id": "hf_alpha",
+      "name": "Alpha · Female",
+      "model": "hf_alpha",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Hindi",
+      "gender": "Female"
+    },
+    {
+      "id": "hf_beta",
+      "name": "Beta · Female",
+      "model": "hf_beta",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Hindi",
+      "gender": "Female"
+    },
+    {
+      "id": "hm_omega",
+      "name": "Omega · Male",
+      "model": "hm_omega",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Hindi",
+      "gender": "Male"
+    },
+    {
+      "id": "hm_psi",
+      "name": "Psi · Male",
+      "model": "hm_psi",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Hindi",
+      "gender": "Male"
+    },
+    {
+      "id": "if_sara",
+      "name": "Sara · Female",
+      "model": "if_sara",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Italian",
+      "gender": "Female"
+    },
+    {
+      "id": "im_nicola",
+      "name": "Nicola · Male",
+      "model": "im_nicola",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Italian",
+      "gender": "Male"
+    },
+    {
+      "id": "jf_alpha",
+      "name": "Alpha · Female",
+      "model": "jf_alpha",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Japanese",
+      "gender": "Female"
+    },
+    {
+      "id": "jf_gongitsune",
+      "name": "Gongitsune · Female",
+      "model": "jf_gongitsune",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Japanese",
+      "gender": "Female"
+    },
+    {
+      "id": "jf_nezumi",
+      "name": "Nezumi · Female",
+      "model": "jf_nezumi",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Japanese",
+      "gender": "Female"
+    },
+    {
+      "id": "jf_tebukuro",
+      "name": "Tebukuro · Female",
+      "model": "jf_tebukuro",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Japanese",
+      "gender": "Female"
+    },
+    {
+      "id": "jm_kumo",
+      "name": "Kumo · Male",
+      "model": "jm_kumo",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Japanese",
+      "gender": "Male"
+    },
+    {
+      "id": "pf_dora",
+      "name": "Dora · Female",
+      "model": "pf_dora",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Brazilian Portuguese",
+      "gender": "Female"
+    },
+    {
+      "id": "pm_alex",
+      "name": "Alex · Male",
+      "model": "pm_alex",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Brazilian Portuguese",
+      "gender": "Male"
+    },
+    {
+      "id": "pm_santa",
+      "name": "Santa · Male",
+      "model": "pm_santa",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Brazilian Portuguese",
+      "gender": "Male"
+    },
+    {
+      "id": "zf_xiaobei",
+      "name": "Xiaobei · Female",
+      "model": "zf_xiaobei",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Female"
+    },
+    {
+      "id": "zf_xiaoni",
+      "name": "Xiaoni · Female",
+      "model": "zf_xiaoni",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Female"
+    },
+    {
+      "id": "zf_xiaoxiao",
+      "name": "Xiaoxiao · Female",
+      "model": "zf_xiaoxiao",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Female"
+    },
+    {
+      "id": "zf_xiaoyi",
+      "name": "Xiaoyi · Female",
+      "model": "zf_xiaoyi",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Female"
+    },
+    {
+      "id": "zm_yunjian",
+      "name": "Yunjian · Male",
+      "model": "zm_yunjian",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Male"
+    },
+    {
+      "id": "zm_yunxi",
+      "name": "Yunxi · Male",
+      "model": "zm_yunxi",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Male"
+    },
+    {
+      "id": "zm_yunxia",
+      "name": "Yunxia · Male",
+      "model": "zm_yunxia",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Male"
+    },
+    {
+      "id": "zm_yunyang",
+      "name": "Yunyang · Male",
+      "model": "zm_yunyang",
+      "language": "en-us",
+      "speed": 1.0,
+      "engine": "kokoro",
+      "version": 1,
+      "nativeLanguage": "Mandarin Chinese",
+      "gender": "Male"
+    }
+  ],
+  "studios": [
+    {
+      "id": "cinematic",
+      "name": "Cinematic roundtable",
+      "background": "#081521",
+      "panel": "#17293d"
+    },
+    {
+      "id": "arena",
+      "name": "Synexa Arena",
+      "background": "#0a1324",
+      "panel": "#17293d"
+    },
+    {
+      "id": "newsroom",
+      "name": "Newsroom",
+      "background": "#081c2b",
+      "panel": "#16384c"
+    },
+    {
+      "id": "lab",
+      "name": "Research Lab",
+      "background": "#151328",
+      "panel": "#292344"
+    },
+    {
+      "id": "lounge",
+      "name": "Podcast Lounge",
+      "background": "#211920",
+      "panel": "#3b2b37"
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 import json
 from pathlib import Path
 import tempfile
+import shutil
 import unittest
 import wave
 
-from render_video import read_script, supplied_audio, audio_duration, timestamp, frame_durations, find_fonts, caption_pages, slide
+from render_video import read_script, supplied_audio, audio_duration, timestamp, frame_durations, find_fonts, caption_pages, slide, fit_kokoro_reel_audio, reel_scene_frames, REEL_BUDGET_FRAMES
 
 SAMPLE=Path(__file__).with_name("sample-script.json")
 
@@ -36,6 +37,28 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(timestamp(3661.123),"01:01:01,123")
         self.assertAlmostEqual(sum(frame_durations(["one two","three"],7)),7)
         self.assertGreater(frame_durations(["one two","three"],7)[0],frame_durations(["one two","three"],7)[1])
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"),"FFmpeg required")
+    def test_reel_audio_bounded_fit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder)
+            audio={}
+            for i in range(5):
+                f=folder/f"scene-{i}.wav"
+                with wave.open(str(f),"wb") as w:
+                    w.setnchannels(1);w.setsampwidth(2);w.setframerate(24000)
+                    w.writeframes(b"\0\0"*round(5.4*24000))
+                audio[str(i)]=f
+            measured={k:audio_duration(f) for k,f in audio.items()}
+            self.assertGreater(sum(reel_scene_frames(d) for d in measured.values()),REEL_BUDGET_FRAMES)
+            new,new_measured=fit_kokoro_reel_audio(audio,measured,folder)
+            self.assertLessEqual(sum(reel_scene_frames(d) for d in new_measured.values()),REEL_BUDGET_FRAMES)
+            self.assertTrue(all(new[k]!=audio[k] and audio[k].exists() for k in audio))
+            self.assertLess(sum(new_measured.values()),sum(measured.values()))
+            snug={k:3.0 for k in audio}
+            self.assertIs(fit_kokoro_reel_audio(audio,snug,folder)[0],audio)
+            with self.assertRaisesRegex(ValueError,"cannot fit naturally"):
+                fit_kokoro_reel_audio(audio,{k:7.0 for k in audio},folder)
 
     def test_landscape_and_portrait_frame_layout(self):
         script,speakers=read_script(SAMPLE)

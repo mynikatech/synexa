@@ -1,0 +1,69 @@
+{
+  "format": "synexa-video-script",
+  "schema": 1,
+  "councilReference": "SYN-DEMO",
+  "title": "Should schools adopt a four-day week?",
+  "topic": "School schedules and student wellbeing",
+  "language": "English",
+  "layout": "portrait",
+  "speakers": [
+    {
+      "id": "moderator",
+      "label": "Moderator",
+      "voice": 0
+    },
+    {
+      "id": "participant-1",
+      "label": "Alpha",
+      "voice": 1
+    },
+    {
+      "id": "participant-2",
+      "label": "Blaze",
+      "voice": 2
+    },
+    {
+      "id": "participant-3",
+      "label": "Orion",
+      "voice": 3
+    },
+    {
+      "id": "participant-4",
+      "label": "Nova",
+      "voice": 4
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-001",
+      "speakerId": "moderator",
+      "round": null,
+      "headline": "A question for the council",
+      "narration": "Could a four-day school week work? Let's hear the council."
+    },
+    {
+      "id": "scene-002",
+      "speakerId": "participant-1",
+      "round": 1,
+      "headline": "The case for a pilot",
+      "narration": "I support a carefully monitored pilot."
+    },
+    {
+      "id": "scene-003",
+      "speakerId": "participant-2",
+      "round": 1,
+      "headline": "Childcare comes first",
+      "narration": "I worry about the cost of childcare for working parents."
+    },
+    {
+      "id": "scene-006",
+      "speakerId": "moderator",
+      "round": null,
+      "headline": "What's your verdict?",
+      "narration": "What do you think? Explore the discussion on Synexa."
+    }
+  ],
+  "presentation": "reel",
+  "studioId": "arena",
+  "catalogVersion": 1
+}

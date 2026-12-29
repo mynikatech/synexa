@@ -5,6 +5,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { renderSceneNumber, validRenderId, type RenderJob, type RenderMode } from "./video-render";
 import type { VideoScript } from "./video";
+import { neuralAssetsAvailable,voicePreviewActive } from "./voice-preview-server";
 
 const videoDir = path.resolve(process.cwd(), "../video");
 const outputDir = path.join(videoDir, "output", "gui-jobs");
@@ -49,11 +50,15 @@ export function getRenderJob(id: string): RenderJob | null {
   return job;
 }
 
-export function startRender(script: VideoScript, mode: RenderMode, fullHD: boolean): RenderJob {
+export function renderActive(){return runtime.active?.state==="running";}
+
+export function startRender(script: VideoScript, mode: RenderMode, fullHD: boolean, recordings?:Array<{id:string;ext:"wav"|"mp3";base64:string}>): RenderJob {
+  if (voicePreviewActive()) throw new Error("Wait for the voice preview to finish.");
+  if (mode==="kokoro"&&!neuralAssetsAvailable()) throw new Error("Kokoro model files not installed. Run video/setup-kokoro.ps1.");
   if (runtime.active?.state === "running") throw new Error("Another video is rendering. Wait for it to finish.");
   if (!existsSync(renderer)) throw new Error("Local Python renderer not found. Start Synexa from the frontend directory.");
   const job: RenderJob = {
-    id: randomUUID(), councilReference: script.councilReference, title: script.title, mode, fullHD,
+    id: randomUUID(), councilReference: script.councilReference, title: script.title, presentation:script.presentation, mode, fullHD,
     state: "running", scene: 0, total: script.scenes.length, startedAt: new Date().toISOString(),
     message: mode === "preview" ? "Preparing silent preview…" : "Generating narration and measuring audio…",
   };
@@ -61,6 +66,19 @@ export function startRender(script: VideoScript, mode: RenderMode, fullHD: boole
   mkdirSync(dir, { recursive: true });
   const manifest = path.join(dir, "script.json");
   writeFileSync(manifest, JSON.stringify(script), "utf8");
+  if(mode==="recorded"){
+    if(!recordings||recordings.length!==script.scenes.length)throw new Error("Missing scene recordings.");
+    const audioDir=path.join(dir,"recorded-audio");
+    mkdirSync(audioDir,{recursive:true});
+    for(const rec of recordings){
+      const bytes=Buffer.from(rec.base64,"base64");
+      // Basic container signature in addition to ffprobe validation in Python.
+      const wave=bytes.subarray(0,4).toString()==="RIFF"&&bytes.subarray(8,12).toString()==="WAVE";
+      const mp3=bytes.subarray(0,3).toString()==="ID3"||(bytes.length>=2&&bytes[0]===255&&(bytes[1]&224)===224);
+      if(rec.ext==="wav"?!wave:!mp3)throw new Error("Invalid "+rec.ext+" recording: "+rec.id);
+      writeFileSync(path.join(audioDir,rec.id+"."+rec.ext),bytes);
+    }
+  }
   persist(job);
   runtime.active = job;
   let stderr = "";
@@ -77,8 +95,8 @@ export function startRender(script: VideoScript, mode: RenderMode, fullHD: boole
     update();
     if (runtime.active?.id === job.id) delete runtime.active;
   }
-  const flag = mode === "windows" ? "--tts-windows" : mode === "flite" ? "--tts-flite" : "--preview";
-  const args = ["-u", renderer, manifest, "--output", resultPath(job.id, "mp4"), flag, ...(fullHD ? ["--full-hd"] : [])];
+  const flag = mode === "kokoro" ? "--tts-kokoro" : mode === "windows" ? "--tts-windows" : mode === "flite" ? "--tts-flite" : "--preview";
+  const args = ["-u", renderer, manifest, "--output", resultPath(job.id, "mp4"), ...(mode==="recorded"?["--audio-dir",path.join(dir,"recorded-audio")]:[flag]), ...(fullHD ? ["--full-hd"] : [])];
   try {
     const child = spawn(process.env.SYNEXA_PYTHON || (process.platform === "win32" ? "python" : "python3"), args, {
       cwd: videoDir, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
@@ -89,6 +107,8 @@ export function startRender(script: VideoScript, mode: RenderMode, fullHD: boole
       const lines = stdout.split(/\r?\n/);
       stdout = (lines.pop() ?? "").slice(-8192);
       for (const line of lines) {
+        const voice=/^Synthesizing voice (\d+)\/(\d+):/.exec(line);
+        if(voice){job.message="Generating neural narration "+voice[1]+" of "+voice[2]+"…";update();}
         const scene = renderSceneNumber(line, job.total);
         if (scene !== undefined) {
           job.scene = scene;
@@ -114,7 +134,7 @@ export function renderDownload(id: string, format: "mp4" | "srt") {
   const job = getRenderJob(id);
   if (!job || job.state !== "succeeded") return null;
   const file = resultPath(id, format);
-  const name = job.councilReference.replace(/[^a-zA-Z0-9_-]/g, "_") + (job.mode === "preview" ? "-preview" : "-video") + "." + format;
+  const name = job.councilReference.replace(/[^a-zA-Z0-9_-]/g, "_") + (job.presentation==="reel"?"-reel":job.presentation==="condensed"?"-youtube":"-video")+(job.mode === "preview" ? "-preview" : "") + "." + format;
   return new Response(Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>, {
     headers: {
       "Content-Type": format === "mp4" ? "video/mp4" : "application/x-subrip; charset=utf-8",

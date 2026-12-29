@@ -1,5 +1,9 @@
 # SYN-03 — Video Studio and local renderer
 
+## SYN-03.3 — Native debate and reel production
+
+See [production studio, voice setup and launch checks](production-studio.md). The primary workflow is now built-in conversation generation, casting and local neural speech. Earlier export/Windows instructions below are retained as fallback development workflows.
+
 Video production is a separate, local workflow. Completing a council does not
 publish it. The completed council remains immutable.
 
@@ -58,7 +62,7 @@ through a reverse proxy or publicly accessible server.** Production needs
 authenticated, authorised jobs, quotas, durable workers and managed storage.
 Python defaults to `python` on Windows or `python3` elsewhere; a trusted operator
 can set SYNEXA_PYTHON before launch to select a different executable.
-The GUI uses Windows voices, Flite demo voices, or silent preview. Supplied
+The GUI defaults to Kokoro neural voices and also offers Windows, Flite demo voices, or silent preview. Supplied
 per-scene audio and custom fonts remain command-line options.
 
 ## Local rendering on Windows
@@ -84,8 +88,7 @@ For offline computer-generated speech using enabled Windows System.Speech voices
 python .\video\render_video.py "D:\path\SYN-000004-video-script.json" --output ".\video\output\SYN-000004.mp4" --tts-windows --full-hd
 ```
 
-The selected **voice slot** maps to the installed voice list (slots cycle if there
-are fewer voices). A Windows installed voice may sound robotic and may not
+The legacy **voice slot** maps to the installed voice list; the render now refuses any repeated assignment instead of silently sharing a voice. A Windows installed voice may sound robotic and may not
 support the selected language. Windows System.Speech is not available on
 Linux/macOS. For an English offline demo, if your FFmpeg build includes libflite:
 
@@ -93,8 +96,7 @@ Linux/macOS. For an English offline demo, if your FFmpeg build includes libflite
 python .\video\render_video.py ".\video\sample-script.json" --output ".\video\output\demo.mp4" --tts-flite
 ```
 
-Flite has five English synthetic voices and is a demonstration option, not
-natural-sounding production narration. For higher-quality neural voices use
+Flite has five English synthetic voices, rejects repeated assignments and is a demonstration option, not natural-sounding production narration. For higher-quality neural voices use
 separately generated AI voice clips, one file per scene, named exactly as displayed
 in Video Studio, e.g. `scene-001.mp3`, `scene-002.wav`.
 Place the clips in an audio directory and use:
@@ -146,3 +148,49 @@ caption before publication. Browser-based draft persistence, Windows TTS, voice
 quality and production publishing require local testing. Production cloud
 rendering, natural voice service integration and upload/publish jobs are
 intentionally left to the next release.
+
+## SYN-03.8 — three output formats and cinematic promotion
+
+Video Studio now has independent **Full debate**, **Condensed YouTube debate** and
+**30-second social reel** tabs. A newly opened format inherits the active cast;
+saved drafts and render-job histories remain separate. The full-video script
+includes every round with longer complete-sentence source excerpts; the
+condensed edition uses shorter excerpts, all participants, and opening/middle/final
+rounds if there are more than three. Its target is 3–5 minutes, not a forced
+duration; short source discussions may be shorter, and long indivisible
+arguments may be longer. Edit/review the script before production.
+
+The new portrait teaser uses five moderator-only beats: topic question,
+human-to-AI reveal, the actual participant count, an unresolved question, and
+the invitation to visit Synexa. The renderer cuts through topic images,
+the studio reveal, each participant, optional evidence graphics and the signature
+card. The cast may be 2–8 participants. The photographed room remains limited to
+the existing three/four participant configurations; other counts use the
+virtual studio and grouped portraits. All input assets are local; no generative
+API or external video download is required.
+
+The topic is classified using a small editable catalog of seven visual packs
+(sport, education, economy, technology, international affairs, science, society).
+Choose a different pack in Video Studio or import up to four rights-cleared
+topic-specific JPG/PNG/WebP stills (compressed JPEGs travel inside the separate
+script). Built-in images are illustrative, not authenticated news photography.
+Always check visual accuracy and rights for recent events. No external image or
+footage is fetched. The optional chart in promo beat four requires source
+attribution and is clearly marked as not independently verified. Numbers are
+never automatically invented or extracted from prose. The original instrumental
+underscore and approved Synexa signature are included. Kokoro receives
+"Sin-ex-ah" for brand pronunciation; display text remains Synexa. Audition the
+selected voice to confirm pronunciation.
+
+Existing completed councils and legacy drafts are not migrated or altered.
+Open a legacy reel and select **Generate cinematic promotional teaser** to
+create the new draft explicitly. Save each format separately. The render API
+continues to require approval and uses the same single local job lock. Production
+publishes the finished MP4s, not the local renderer, neural model or private data.
+
+### SYN-04.0: larger cinematic panels and dialogue delivery
+Cinematic roundtable supports 3–9 total speakers (2–8 participants plus moderator).
+Existing Arena drafts may be switched using **Use cinematic roundtable**.
+Select **Voice delivery · Kokoro** for an automatic or per-scene pacing style.
+The underlying locked responses, speaker voices, and completed council remain unchanged.
+The expressive timing does not add emotions, lip sync or unsupported dialogue.

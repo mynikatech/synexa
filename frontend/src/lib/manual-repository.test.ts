@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
-import { emptyResponse, initialProviders, newManual, type ManualCouncil } from "./manual";
+import { emptyResponse, initialProviders, newManual, participant, validateManual, type ManualCouncil } from "./manual";
 import { manualKey, type ManualStore } from "./manual-storage";
 import { inventoryLegacy, openManualRepository, readIndexedRecovery } from "./manual-repository";
 
@@ -38,4 +38,61 @@ describe("migration and repository", () => {
   it("propagates storage access and unavailable database failures", async () => { const factory = new IDBFactory(); await expect(openManualRepository({ factory, storage: { getItem: () => { throw new Error("denied"); } }, providers: initialProviders })).rejects.toThrow("denied"); const bad = { open: () => { throw new Error("unavailable"); } } as unknown as IDBFactory; await expect(openManualRepository({ factory: bad, storage: source(null), providers: initialProviders })).rejects.toThrow("unavailable"); });
   it("aborts a failed transaction and permits retry without losing committed data", async () => { const factory = new IDBFactory(), raw = JSON.stringify(editableFixture()); const { repository } = await open(factory, raw); const before = await repository.load(); const changed = structuredClone(before); changed.councils[0].title = "Unsaved"; const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(() => { throw new DOMException("Quota exceeded", "QuotaExceededError"); }); try { await expect(repository.save(changed)).rejects.toThrow(/Quota/); } finally { spy.mockRestore(); } expect(await repository.load()).toEqual(before); expect((await repository.save(changed)).councils[0].title).toBe("Unsaved"); repository.close(); });
   it("refuses pre-existing orphan records rather than overwriting them", async () => { const factory = new IDBFactory(); const req = factory.open("orphan", 1); req.onupgradeneeded = () => { req.result.createObjectStore("meta", { keyPath: "key" }); req.result.createObjectStore("councils", { keyPath: "id" }); }; const db = await new Promise<IDBDatabase>((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); }); await new Promise<void>((resolve, reject) => { const tx = db.transaction("councils", "readwrite"); tx.objectStore("councils").put({ id: "orphan" } as ManualCouncil); tx.oncomplete = () => resolve(); tx.onabort = () => reject(tx.error); }); db.close(); await expect(open(factory, null, "orphan")).rejects.toThrow(/without metadata/); });
+});
+
+describe("Indian provider catalogue upgrade", () => {
+  const indianIds = ["sarvam", "krutrim", "hanooman", "bharatgpt"];
+  function oldStore() {
+    const store = fixture();
+    store.providers = store.providers.filter(p => !indianIds.includes(p.id));
+    store.providers[0] = { ...store.providers[0], enabled: false, model: "My model", url: "https://example.test/custom" };
+    store.providers.push({ ...store.providers[1], id: "my-custom", name: "My custom AI", url: "https://example.test/chat" });
+    for (const c of store.councils) c.providerSnapshot = structuredClone(store.providers);
+    return store;
+  }
+  it("adds new providers automatically when opening an existing database, once only", async () => {
+    const old = oldStore(), raw = JSON.stringify(old), factory = new IDBFactory();
+    const first = await openManualRepository({ factory, storage: source(raw), providers: old.providers, name: "catalogue" });
+    expect(await first.repository.load()).toEqual(old);
+    first.repository.close();
+    const [a, b] = await Promise.all([open(factory, raw, "catalogue"), open(factory, raw, "catalogue")]);
+    const upgraded = await a.repository.load();
+    expect(upgraded.version).toBe(old.version + 1);
+    expect(upgraded.providers.slice(0, old.providers.length)).toEqual(old.providers);
+    expect(upgraded.providers.slice(old.providers.length).map(p => p.id)).toEqual(indianIds);
+    expect(upgraded.councils).toEqual(old.councils);
+    expect(await b.repository.load()).toEqual(upgraded);
+    const sarvam = upgraded.providers.find(p => p.id === "sarvam")!;
+    sarvam.enabled = false; sarvam.model = "locally chosen";
+    const saved = await a.repository.save(upgraded);
+    a.repository.close(); b.repository.close();
+    const later = await open(factory, raw, "catalogue");
+    expect(await later.repository.load()).toEqual(saved);
+    later.repository.close();
+  });
+  it("adds new catalogue entries after a verified legacy migration without rewriting the source", async () => {
+    const old = oldStore(), raw = JSON.stringify(old);
+    const { repository, migrated } = await open(new IDBFactory(), raw);
+    expect(migrated).toBe(true);
+    const updated = await repository.load();
+    expect(updated.councils).toEqual(old.councils);
+    expect(updated.providers.slice(0, old.providers.length)).toEqual(old.providers);
+    expect(updated.providers.slice(old.providers.length).map(p => p.id)).toEqual(indianIds);
+    expect(updated.sequence).toBe(old.sequence);
+    expect(source(raw).getItem(manualKey)).toBe(raw);
+    repository.close();
+  });
+  it("allows a six-participant council with Indian providers after manual access is configured", () => {
+    const catalogue = structuredClone(initialProviders);
+    catalogue.find(p => p.id === "krutrim")!.enabled = true;
+    const c = newManual("SYN-000003", catalogue);
+    c.title = "Independent council"; c.topic = "Compare different viewpoints";
+    c.participants.push(participant("sarvam", 4), participant("krutrim", 5));
+    expect(c.participants).toHaveLength(6);
+    expect(validateManual(c)).toBeNull();
+    expect(c.providerSnapshot.find(p => p.id === "sarvam")?.url).toBe("https://indus.sarvam.ai/");
+    expect(initialProviders.find(p => p.id === "krutrim")?.enabled).toBe(false);
+    c.participants[5].providerId = "hanooman";
+    expect(validateManual(c)).toMatch(/enabled provider/);
+  });
 });
