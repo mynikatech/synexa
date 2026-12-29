@@ -4,7 +4,19 @@ export const discussionTypes = ["Open Discussion", "Hypothesis Investigation", "
 export type Provider = { id: string; name: string; url: string; enabled: boolean; defaultMode: "Manual" | "Simulation"; model: string; color: string; initials: string };
 export const initialProviders: Provider[] = [
   ["chatgpt", "ChatGPT", "https://chatgpt.com/"], ["gemini", "Gemini", "https://gemini.google.com/"], ["claude", "Claude", "https://claude.ai/"], ["grok", "Grok", "https://grok.com/"], ["deepseek", "DeepSeek", "https://chat.deepseek.com/"], ["copilot", "Microsoft Copilot", "https://copilot.microsoft.com/"], ["perplexity", "Perplexity", "https://www.perplexity.ai/"], ["mistral", "Mistral Le Chat", "https://chat.mistral.ai/"]
-].map(([id, name, url]) => ({ id, name, url, enabled: true, defaultMode: "Manual", model: "", color: "#8de8ea", initials: name.slice(0, 2).toUpperCase() }));
+].map<Provider>(([id, name, url]) => ({ id, name, url, enabled: true, defaultMode: "Manual", model: "", color: "#8de8ea", initials: name.slice(0, 2).toUpperCase() }));
+initialProviders.push(
+  { id: "sarvam", name: "Sarvam Indus", url: "https://indus.sarvam.ai/", enabled: true, defaultMode: "Manual", model: "", color: "#e8ae68", initials: "SI" },
+  { id: "krutrim", name: "Krutrim", url: "https://chat.olakrutrim.com/home", enabled: false, defaultMode: "Manual", model: "", color: "#e8ae68", initials: "KR" },
+  { id: "hanooman", name: "Hanooman", url: "", enabled: false, defaultMode: "Manual", model: "", color: "#e8ae68", initials: "HA" },
+  { id: "bharatgpt", name: "BharatGPT", url: "https://bharatgpt.ai/", enabled: false, defaultMode: "Manual", model: "", color: "#e8ae68", initials: "BG" },
+);
+
+/** Append new built-in IDs without altering saved provider settings or custom entries. */
+export function mergeProviderCatalogue(saved: Provider[], defaults: Provider[]): Provider[] {
+  const ids = new Set(saved.map(p => p.id));
+  return [...saved, ...defaults.filter(p => !ids.has(p.id)).map(p => structuredClone(p))];
+}
 export const aliases = ["Alpha", "Blaze", "Orion", "Nova", "Athena", "Atlas", "Vega", "Sage"];
 export const roles = ["", "Economist", "Scientist", "Historian", "Entrepreneur", "Independent Critic", "Devil's Advocate", "Optimist", "Sceptic", "Technology Expert", "Sports Specialist", "General Public Representative", "Custom role"];
 export type Participant = { id: string; providerId: string; alias: string; model: string; role: string; perspective: string; instructions: string; color: string };

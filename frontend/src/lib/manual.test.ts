@@ -52,3 +52,17 @@ describe("structured evidence and round context", () => {
     expect(importJson(exportJson({ ...c, status: "DRAFT", evidence: [{ ...item, title: "", content: "" }] })).evidence?.[0].title).toBe("");
   });
 });
+
+it("requests spoken participant contributions and a separate research report plus moderator closing",()=>{
+ const c=sample(),p=c.participants[0];
+ for(let r=1;r<=c.rounds;r++){
+  const prompt=participantPrompt(c,p,r);
+  expect(prompt).toContain("first person");
+  expect(prompt).toContain("No council title");
+  expect(prompt).toContain("do not invent an exchange");
+ }
+ const mod=moderatorPrompt(c);
+ expect(mod).toContain("RESEARCH REPORT");
+ expect(mod).toContain("BEGIN SPOKEN MODERATOR CONCLUSION");
+ expect(mod).toContain("END SPOKEN MODERATOR CONCLUSION");
+});

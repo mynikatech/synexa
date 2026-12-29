@@ -17,3 +17,10 @@ __pycache__/
 *.pyc
 /video/output/
 /video/audio/
+
+# Large local neural speech models and audition cache
+/video/models/
+/video/.venv/
+
+# Local voice audition files
+/video/*-test.wav

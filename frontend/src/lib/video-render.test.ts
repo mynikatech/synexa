@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { validateVideoScript } from "./video";
 import { renderAccessAllowed, renderSceneNumber, validRenderId, validateRenderRequest } from "./video-render";
 
 const script = {
@@ -24,7 +25,7 @@ describe("local video renderer", () => {
     expect(renderAccessAllowed(headers("127.0.0.1:3000", "http://127.0.0.1:3000"), true, true)).toBe(true);
   });
   it("requires review, supported mode, boolean resolution and valid script", () => {
-    expect(validateRenderRequest(request, "win32")).toEqual({ script, mode:"windows", fullHD:true });
+    expect(validateRenderRequest(request, "win32")).toEqual({ script:validateVideoScript(script), mode:"windows", fullHD:true });
     expect(()=>validateRenderRequest({...request, approved:false}, "win32")).toThrow(/Approve/);
     expect(()=>validateRenderRequest(request, "linux")).toThrow(/Windows/);
     expect(()=>validateRenderRequest({...request, mode:"--audio-dir"}, "win32")).toThrow(/mode/);
@@ -33,10 +34,28 @@ describe("local video renderer", () => {
   });
   it("projects only allowed script fields and rejects unsafe ids", () => {
     const validated = validateRenderRequest({...request, script:{...script, secret:"PRIVATE", output:"../../test"}}, "win32");
-    expect(validated.script).toEqual(script);
+    expect(validated.script).toEqual(validateVideoScript(script));
+    expect(validated.script.presentation).toBe("recap");
+    expect(validated.script.speakers[0].voiceId).toBe("host");
     expect(validRenderId("3cc9cb8b-cd51-40b0-a94f-0c618029dd67")).toBe(true);
     expect(validRenderId("../status.json")).toBe(false);
     expect(()=>validateRenderRequest({...request, script:{...script, scenes:[{...script.scenes[0],id:"../test"}]}}, "win32")).toThrow();
+  });
+  it("accepts English and Hindi neural speech, blocks other languages",()=>{
+    expect(validateRenderRequest({...request,mode:"kokoro"},"linux").mode).toBe("kokoro");
+    expect(validateRenderRequest({...request,mode:"kokoro",script:{...script,language:"Hindi"}},"linux").mode).toBe("kokoro");
+    expect(()=>validateRenderRequest({...request,mode:"kokoro",script:{...script,language:"French"}},"linux")).toThrow(/English and Hindi/);
+  });
+  it("allows one bounded, matching recording per reel scene and rejects paths/duplicates",()=>{
+    const reel={...script,presentation:"reel",layout:"portrait"};
+    const rec={id:"scene-001",ext:"wav",base64:"UklGRgAAAAA="};
+    const draft={...request,script:reel,mode:"recorded",recordings:[rec]};
+    expect(validateRenderRequest(draft,"linux").recordings).toEqual([rec]);
+    expect(()=>validateRenderRequest({...draft,script},"linux")).toThrow(/reels only/);
+    expect(()=>validateRenderRequest({...draft,recordings:[{...rec,id:"../bad"}]},"linux")).toThrow(/Invalid/);
+    expect(()=>validateRenderRequest({...draft,recordings:[{...rec,ext:"exe"}]},"linux")).toThrow(/Invalid/);
+    expect(()=>validateRenderRequest({...draft,recordings:[]},"linux")).toThrow(/one WAV or MP3/);
+    expect(()=>validateRenderRequest({...draft,recordings:[{...rec,base64:"bad!!"}]},"linux")).toThrow(/Invalid/);
   });
   it("accepts only bounded progress for the current scene count", () => {
     expect(renderSceneNumber("Rendering scene 3/4: scene-003 (4.0s)", 4)).toBe(3);

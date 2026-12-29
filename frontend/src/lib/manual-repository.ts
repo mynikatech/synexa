@@ -1,5 +1,5 @@
 import { importJson, manualKey, type ManualStore } from "./manual-storage";
-import { isTerminal, type ManualCouncil, type Provider } from "./manual";
+import { isTerminal, mergeProviderCatalogue, type ManualCouncil, type Provider } from "./manual";
 import { assertEvidenceTransition } from "./evidence";
 import { assertAppendOnly, validateProvenance } from "./provenance";
 
@@ -98,6 +98,18 @@ export async function openManualRepository(options: { factory: IDBFactory; stora
       return true;
     });
     if (storage.getItem(manualKey) !== raw) throw new Error("Legacy localStorage changed during initialization. Both copies were retained; export recovery data before proceeding.");
+    // Add new built-in providers after verifying the original migration.
+    // Update only metadata in a serialized transaction; council snapshots stay verbatim.
+    await run(db, "readwrite", async tx => {
+      const current = await readStore(tx);
+      const meta = await request(tx.objectStore("meta").get("state")) as Meta;
+      if (!current || storage.getItem(manualKey) !== meta.legacySource) throw new Error("Legacy localStorage changed during catalogue initialization.");
+      const catalogue = mergeProviderCatalogue(current.providers, providers);
+      if (catalogue.length === current.providers.length) return;
+      const next = { ...meta, providers: catalogue, version: meta.version + 1 };
+      await request(tx.objectStore("meta").put(next));
+      if (!same(await readStore(tx), { ...current, providers: catalogue, version: next.version })) throw new Error("Provider catalogue update verification failed. Transaction aborted.");
+    });
     const repository: ManualRepository = {
       load: async () => { const value = await run(db, "readonly", readStore); if (!value) throw new Error("IndexedDB state is missing."); return value; },
       save: async next => { assertStore(next); return run(db, "readwrite", async tx => {

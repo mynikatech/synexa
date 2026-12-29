@@ -1,0 +1,9 @@
+[
+  {"id":"sports","label":"Sport & competition","keywords":["olympic","sport","medal","athlet","cricket","football","खेल","ओलंपिक"],"images":["sports-start","sports-medal","sports-stadium","sports-gym","sports-track","sports-race"]},
+  {"id":"education","label":"Education","keywords":["school","education","student","teacher","विद्यालय","शिक्षा"],"images":["education","society","science"]},
+  {"id":"economy","label":"Economy & business","keywords":["econom","business","trade","tax","inflation","wealth","gdp","investment","अर्थव्यवस्था"],"images":["economy","society","technology"]},
+  {"id":"technology","label":"AI & technology","keywords":["artificial intelligence"," ai ","technology","software","automation","robot","एआई","तकनीक"],"images":["technology","science","economy"]},
+  {"id":"world","label":"World affairs","keywords":["government","war","cuba","policy","election","diplomac","trump","international","युद्ध","सरकार"],"images":["world","society","economy"]},
+  {"id":"science","label":"Science & environment","keywords":["science","climate","energy","space","health","environment","विज्ञान","जलवायु"],"images":["science","technology","society"]},
+  {"id":"general","label":"General / society","keywords":[],"images":["society","world","technology"]}
+]
