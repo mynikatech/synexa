@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 020-application-dml
+      author: synexa
+      labels: security
+      changes:
+        - sqlFile:
+            path: ../sql/020-application-dml.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            expandExpressions: true

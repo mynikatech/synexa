@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 040-council-functions
+      author: synexa
+      labels: council
+      changes:
+        - sqlFile:
+            path: ../sql/040-council-functions.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true

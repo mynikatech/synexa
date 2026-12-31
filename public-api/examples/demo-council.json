@@ -1,0 +1,20 @@
+{
+  "slug": "demo-four-day-week",
+  "title": "DEMO — Should schools adopt a four-day week?",
+  "question": "How might fewer school days affect students, teachers and parents?",
+  "category": "Education",
+  "language": "English",
+  "publishedAt": "2026-01-01T00:00:00Z",
+  "participantCount": 2,
+  "roundCount": 3,
+  "summary": "A local database integration example, not a reviewed public council.",
+  "positions": [
+    {"alias": "Alpha", "perspective": "Consider a controlled pilot with safeguards."},
+    {"alias": "Blaze", "perspective": "Retain five days until benefits are demonstrated."}
+  ],
+  "assessment": "The example illustrates a moderator summary.",
+  "caveats": "Development data only. Do not publish to production.",
+  "artwork": "education",
+  "featured": true,
+  "media": {}
+}

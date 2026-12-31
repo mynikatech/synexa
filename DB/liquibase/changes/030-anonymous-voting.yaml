@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 030-anonymous-voting
+      author: synexa
+      labels: customer
+      changes:
+        - sqlFile:
+            path: ../sql/030-anonymous-voting.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            expandExpressions: true

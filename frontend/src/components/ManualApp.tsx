@@ -49,6 +49,8 @@ import {
 } from "@/lib/provenance";
 import { ProvenanceHistory } from "./ProvenanceHistory";
 import { VideoStudio } from "./VideoStudio";
+import { PublishStudio } from "./PublishStudio";
+import { AdminTabs } from "./AdminTabs";
 import { videoEligible } from "@/lib/video";
 import { splitModeratorReport } from "@/lib/spoken-dialogue";
 import { localTimestamp, promptLabels } from "@/lib/provenance-display";
@@ -89,8 +91,16 @@ function focusField(title: string) {
     document.querySelectorAll<HTMLElement>("[data-field]"),
   ).find((element) => element.dataset.field === title);
   const target = label?.querySelector<HTMLElement>("input, textarea, select");
-  target?.scrollIntoView({ block: "center", behavior: "smooth" });
-  target?.focus({ preventScroll: true });
+  if (!target) return;
+  // Reveal the hidden configuration/workspace tab before placing focus.
+  const groups:HTMLElement[]=[];
+  for(let current:HTMLElement|null=target;current;current=current.parentElement){
+    if(current.hidden&&current.dataset.tabPanel)groups.unshift(current);
+  }
+  for(const group of groups){
+    Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tab-target]")).find(b=>b.dataset.tabTarget===group.dataset.tabPanel)?.click();
+  }
+  requestAnimationFrame(()=>{target.scrollIntoView({block:"center",behavior:"smooth"});target.focus({preventScroll:true});});
 }
 function problemField(message: string) {
   if (/prompt|snapshot/i.test(message)) return "Prompt used for this response";
@@ -143,7 +153,7 @@ export default function ManualApp({
   } = useManualStore();
   const [id, setId] = useState<string | null>(null);
   const [view, setView] = useState<
-    "list" | "configure" | "workspace" | "review" | "providers" | "video"
+    "list" | "configure" | "workspace" | "review" | "providers" | "video" | "publish"
   >("list");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -151,7 +161,10 @@ export default function ManualApp({
   const [blindPreview, setBlindPreview] = useState(false);
   const [edit, setEdit] = useState(false);
   const [copying, setCopying] = useState(false);
-  const busy = copying || state === "saving" || (state === "error" && !!store);
+  const [videoDirty,setVideoDirty]=useState(false);
+  const [publishDirty,setPublishDirty]=useState(false);
+  const [publishBusy,setPublishBusy]=useState(false);
+  const busy = publishBusy || copying || state === "saving" || (state === "error" && !!store);
   const locked = state === "error" || state === "legacy-read-only";
   useEffect(() => {
     onBusyChange(busy);
@@ -171,7 +184,15 @@ export default function ManualApp({
     setNotice(message);
     if (message) setNoticeVersion((version) => version + 1);
   }
+  function canLeave(){
+    if(publishBusy)return false;
+    if(view==="video"&&videoDirty)return window.confirm("Leave without saving the video draft?");
+    if(view==="publish"&&publishDirty)return window.confirm("The publishing draft could not be saved. Leave and discard unsaved edits?");
+    return true;
+  }
   function changeView(next: typeof view) {
+    if(next===view||!canLeave())return;
+    setVideoDirty(false);setPublishDirty(false);
     setError("");
     setNotice("");
     setEdit(false);
@@ -263,7 +284,7 @@ export default function ManualApp({
   };
   return (
     <section className="inner manual">
-      <button className="back" disabled={busy} onClick={onExit}>
+      <button className="back" disabled={busy} onClick={()=>{if(canLeave())onExit();}}>
         ← SYNEXA home
       </button>
       <div className="page-title">
@@ -365,6 +386,16 @@ export default function ManualApp({
         </div>
       )}
       {!store && !error && !storageError && <p>Loading local councils…</p>}
+      {council && view!=="list" && view!=="providers" && <div className="admin-section-nav">
+        <button type="button" className="button secondary" disabled={busy} onClick={()=>changeView("list")}>← Councils</button>
+        <AdminTabs group="council" label="Council sections" value={view} disabled={busy} tabs={[
+          {id:"configure",label:"Setup",disabled:council.status!=="DRAFT"},
+          {id:"workspace",label:"Discussion",disabled:council.status==="DRAFT"},
+          {id:"review",label:"Review",disabled:council.status==="DRAFT"},
+          {id:"video",label:"Video studio",disabled:!videoEligible(council)},
+          {id:"publish",label:"Publishing",disabled:!videoEligible(council)||locked}
+        ]} onChange={changeView}/>
+      </div>}
       {view === "list" && store && (
         <>
           <Buttons>
@@ -415,29 +446,15 @@ export default function ManualApp({
               <p>Create a council or load the Olympic template to begin.</p>
             </div>
           ) : (
-            store.councils.map((c) => (
-              <button
-                className="history-card"
-                key={c.id}
-                onClick={() => {
-                  setId(c.id);
-                  changeView(c.status === "DRAFT" ? "configure" : "workspace");
-                }}
-              >
-                <div>
-                  <div className="history-meta">
-                    <span className="badge">MANUAL COUNCIL</span>
-                    <span>{c.reference}</span>
-                    <span>{label(c.status)}</span>
-                  </div>
-                  <h2>{c.title || "Untitled draft"}</h2>
-                  <p>
-                    {c.participants.length} participants · {c.rounds} rounds
-                  </p>
-                </div>
-                <span className="arrow">↗</span>
-              </button>
-            ))
+            <div className="admin-table-scroll">
+              <table className="admin-table">
+                <thead><tr><th>Reference</th><th>Council</th><th>Status</th><th>Participants</th><th>Rounds</th><th>Action</th></tr></thead>
+                <tbody>{store.councils.map(c=><tr key={c.id}>
+                  <td>{c.reference}</td><td><strong>{c.title||"Untitled draft"}</strong></td><td><span className="badge">{label(c.status)}</span></td><td>{c.participants.length}</td><td>{c.rounds}</td>
+                  <td><button className="admin-tab" onClick={()=>{setId(c.id);changeView(c.status==="DRAFT"?"configure":"workspace");}}>Open →</button></td>
+                </tr>)}</tbody>
+              </table>
+            </div>
           )}
         </>
       )}
@@ -618,10 +635,14 @@ export default function ManualApp({
           update={update}
           onBack={() => changeView("workspace")}
           onVideo={() => changeView("video")}
+          onPublish={() => changeView("publish")}
         />
       )}
+      {council && view === "publish" && council.status === "COMPLETED" && (
+        <PublishStudio key={council.id} c={council} onBack={() => changeView("review")} onDirtyChange={setPublishDirty} onBusyChange={setPublishBusy} />
+      )}
       {council && view === "video" && videoEligible(council) && (
-        <VideoStudio key={council.id} c={council} onBack={() => changeView("review")} />
+        <VideoStudio key={council.id} c={council} onBack={() => changeView("review")} onDirtyChange={setVideoDirty} />
       )}
     </section>
   );
@@ -640,6 +661,9 @@ function Configuration({
   onBack: () => void;
   onStart: () => void;
 }) {
+  const [section,setSection]=useState<"details"|"evidence"|"participants"|"rounds">("details");
+  const [selectedParticipant,setSelectedParticipant]=useState(c.participants[0]?.id??"");
+  const activeParticipant=c.participants.some(p=>p.id===selectedParticipant)?selectedParticipant:c.participants[0]?.id??"";
   const set = (patch: Partial<ManualCouncil>) => update({ ...c, ...patch });
   const setP = (p: Participant) =>
     set({ participants: c.participants.map((x) => (x.id === p.id ? p : x)) });
@@ -672,8 +696,11 @@ function Configuration({
         Draft changes are saved locally as you type. Starting locks the
         configuration; duplicate the council to make substantial changes later.
       </p>
+      <AdminTabs group="setup" label="Council setup sections" value={section} onChange={setSection} tabs={[
+        {id:"details",label:"Discussion details"},{id:"evidence",label:"Evidence & references"},{id:"participants",label:"Participants"},{id:"rounds",label:"Rounds & moderation"}
+      ]}/>
       <div className="manual-config">
-        <div className="panel manual-stack">
+        <div className="panel manual-stack" hidden={section!=="details"} data-tab-panel="setup:details">
           <h2>Discussion details</h2>
           <Field title="Discussion title *">
             <input
@@ -731,6 +758,8 @@ function Configuration({
               onChange={(e) => set({ supporting: e.target.value })}
             />
           </Field>
+        </div>
+        <div className="panel manual-stack" hidden={section!=="evidence"} data-tab-panel="setup:evidence">
           <h3>Structured evidence (optional)</h3>
           <p className="manual-help">
             Administrator-supplied claims are not independently verified by
@@ -956,7 +985,7 @@ function Configuration({
             + Add reference
           </button>
         </div>
-        <div className="panel manual-stack">
+        <div className="panel manual-stack" hidden={section!=="participants"} data-tab-panel="setup:participants">
           <h2>Participants</h2>
           <p>
             2–8 participants. Repeated providers are allowed; aliases must be
@@ -969,8 +998,9 @@ function Configuration({
               independent perspectives.
             </p>
           )}
+          <AdminTabs group="setup-participant" label="Select participant to configure" value={activeParticipant} onChange={setSelectedParticipant} tabs={c.participants.map((p,i)=>({id:p.id,label:p.alias||"Participant "+(i+1)}))}/>
           {c.participants.map((p, i) => (
-            <div className="participant-config" key={p.id}>
+            <div className="participant-config" key={p.id} hidden={activeParticipant!==p.id} data-tab-panel={"setup-participant:"+p.id}>
               <div className="manual-row">
                 <strong>
                   {i + 1}. {p.alias || "Participant"}
@@ -1070,17 +1100,10 @@ function Configuration({
           <button
             className="button secondary"
             disabled={c.participants.length >= 8}
-            onClick={() =>
-              set({
-                participants: [
-                  ...c.participants,
-                  participant(
-                    c.providerSnapshot.find((v) => v.enabled)?.id || "",
-                    c.participants.length,
-                  ),
-                ],
-              })
-            }
+            onClick={()=>{
+              const added=participant(c.providerSnapshot.find(v=>v.enabled)?.id||"",c.participants.length);
+              if(set({participants:[...c.participants,added]}))setSelectedParticipant(added.id);
+            }}
           >
             + Add participant
           </button>
@@ -1122,7 +1145,7 @@ function Configuration({
             ))}
           </div>
         </div>
-        <div className="panel manual-stack">
+        <div className="panel manual-stack" hidden={section!=="rounds"} data-tab-panel="setup:rounds">
           <h2>Rounds and moderation</h2>
           <Buttons>
             <button
@@ -1230,6 +1253,8 @@ function Configuration({
               manual interactions.
             </p>
           </div>
+        </div>
+        <div className="admin-footer">
           {error && (
             <p className="warning" role="alert">
               {error}
@@ -1355,6 +1380,7 @@ function Workspace({
 }) {
   const [viewSelection, setViewSelection] = useState<{currentRound: number; currentParticipant: string} | null>(null);
   const frozen = isCouncilReadOnly(storedCouncil);
+  const [workspaceTab,setWorkspaceTab]=useState<"prompt"|"response"|"history">(frozen?"response":"prompt");
   // A paused or terminal council remains navigable without mutating its persisted record.
   const c = useMemo(() => frozen && viewSelection ? { ...storedCouncil, ...viewSelection } : storedCouncil, [frozen, storedCouncil, viewSelection]);
   const [selectedPrompt, setSelectedPrompt] = useState("");
@@ -1454,6 +1480,7 @@ function Workspace({
     });
   }
   function select(round: number, participantId: string) {
+    setWorkspaceTab(frozen?"response":"prompt");
     setError("");
     setNotice("");
     setEdit(false);
@@ -1471,6 +1498,7 @@ function Workspace({
   }
   function nextIncomplete(base = c) {
     if (frozen) return false;
+    setWorkspaceTab("prompt");
     setError("");
     setNotice("");
     setSelectedPrompt("");
@@ -1764,7 +1792,8 @@ function Workspace({
           )}
         </aside>
         <div className="manual-stack">
-          <div className="panel manual-stack">
+          <AdminTabs group="workspace" label="Prompt and response sections" value={workspaceTab} onChange={setWorkspaceTab} disabled={copying} tabs={[{id:"prompt",label:"Prompt & evidence"},{id:"response",label:"Response"},{id:"history",label:"History"}]}/>
+          <div className="panel manual-stack" hidden={workspaceTab!=="prompt"} data-tab-panel="workspace:prompt">
             <div className="manual-row">
               <div>
                 <div className="eyebrow">
@@ -1968,10 +1997,12 @@ function Workspace({
                   Restore generated prompt
                 </button>
                 {!frozen && <ProviderLink provider={provider} />}
+                <button type="button" className="button secondary" onClick={()=>setWorkspaceTab("response")}>Open response →</button>
               </Buttons>
             </details>
           </div>
-          <div className="panel manual-stack">
+          <div className="panel manual-stack" hidden={workspaceTab!=="response"} data-tab-panel="workspace:response">
+            <div className="manual-row"><div><div className="eyebrow">{moderation?"MODERATION":"ROUND "+c.currentRound}</div><h2>{moderation?"Moderator":p.alias}</h2><p>{provider?.name}</p></div><span className="badge">{label(r.status)}</span></div>
             <h2>
               {moderation ? "Moderator assessment" : "Pasted AI response"}
             </h2>
@@ -2176,6 +2207,9 @@ function Workspace({
                 </>
               )}
             </Buttons>
+          </div>
+          <div className="panel manual-stack" hidden={workspaceTab!=="history"} data-tab-panel="workspace:history">
+            <h2>{moderation?"Moderator":p.alias} · response history</h2>
             <ProvenanceHistory
               key={`${c.id}:${r.round}:${r.participantId}`}
               response={r}
@@ -2195,6 +2229,7 @@ function Review({
   update,
   onBack,
   onVideo,
+  onPublish,
 }: {
   c: ManualCouncil;
   readOnly: boolean;
@@ -2203,7 +2238,9 @@ function Review({
   update: (c: ManualCouncil) => boolean;
   onBack: () => void;
   onVideo: () => void;
+  onPublish: () => void;
 }) {
+  const [reviewTab,setReviewTab]=useState<string>("overview");
   const ready = canComplete(c);
   const report=splitModeratorReport(c.moderator.submitted);
   return (
@@ -2212,7 +2249,8 @@ function Review({
         <button className="button secondary" onClick={onBack}>
           ← Workspace
         </button>
-        {videoEligible(c) && <button className="button" onClick={onVideo}>Create video</button>}
+        {videoEligible(c) && <button className="button" onClick={onVideo}>Open video studio</button>}
+        {c.status === "COMPLETED" && <button className="button" disabled={readOnly} onClick={onPublish}>Prepare publication</button>}
         <button className="button secondary" onClick={() => setBlind(!blind)}>
           {blind ? "Administrator view" : "Blind preview"}
         </button>
@@ -2270,7 +2308,12 @@ function Review({
           submitted and reviewed before completion.
         </p>
       )}
-      <div className="panel manual-stack">
+      <AdminTabs group="review" label="Council review sections" value={reviewTab} onChange={setReviewTab} tabs={[
+        {id:"overview",label:"Overview"},
+        ...Array.from({length:c.rounds},(_,i)=>({id:"round-"+(i+1),label:"Round "+(i+1)})),
+        {id:"moderator",label:"Moderator report"}
+      ]}/>
+      <div className="panel manual-stack" hidden={reviewTab!=="overview"}>
         <div className="eyebrow">
           {c.reference} · {label(c.status)}
         </div>
@@ -2313,14 +2356,15 @@ function Review({
         {c.completedAt && <p>Completed {localTimestamp(c.completedAt)}</p>}
       </div>
       {Array.from({ length: c.rounds }, (_, i) => i + 1).map((n) => (
-        <div className="panel review-round" key={n}>
+        <div className="panel review-round" key={n} hidden={reviewTab!=="round-"+n}>
           <h2>
             Round {n}: {roundPlans[c.rounds][n - 1]}
           </h2>
           {c.participants.map((p) => {
             const r = responseFor(c, n, p.id);
             return (
-              <article className="entry" key={p.id}>
+              <details className="entry" key={p.id}>
+                <summary>{p.alias} · {label(r.status)} · {wordCount(r.submitted)} words</summary>
                 <div>
                   <strong>
                     {p.alias}
@@ -2355,12 +2399,12 @@ function Review({
                     </p>
                   )}
                 </div>
-              </article>
+              </details>
             );
           })}
         </div>
       ))}
-      <div className="panel review-round">
+      <div className="panel review-round" hidden={reviewTab!=="moderator"}>
         <h2>Moderator research report</h2>
         <p className="preserve">{report.report || "Not submitted."}</p>
         {report.report && <button className="button secondary" onClick={()=>download(c.reference+"-research-report.md",report.report,"text/markdown;charset=utf-8")}>Download research report</button>}

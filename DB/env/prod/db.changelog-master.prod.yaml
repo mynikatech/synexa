@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - property:
+      name: schemaName
+      value: synexa
+  - include:
+      file: ../../liquibase/baseline/000-initial-baseline.yaml
+      relativeToChangelogFile: true
+  - includeAll:
+      path: ../../liquibase/changes
+      endsWithFilter: .yaml
+      errorIfMissingOrEmpty: false
+      relativeToChangelogFile: true

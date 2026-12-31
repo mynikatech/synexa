@@ -1,4 +1,6 @@
 frontend/node_modules/
+/.gradle/
+/DB/build/
 frontend/.next/
 frontend/out/
 frontend/coverage/
@@ -8,6 +10,9 @@ frontend/coverage/
 *.log
 .DS_Store
 Synexa/
+/temp/
+/build/
+~WRL*.tmp
 
 # Local video experiments
 /experiments/
@@ -24,3 +29,4 @@ __pycache__/
 
 # Local voice audition files
 /video/*-test.wav
+docs/~WRL1310.tmp

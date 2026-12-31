@@ -1,0 +1,72 @@
+databaseChangeLog:
+  - changeSet:
+      id: 000-create-schema
+      author: synexa
+      labels: baselineSchema
+      changes:
+        - sqlFile:
+            path: sql/001-schema-creation.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+
+  - changeSet:
+      id: 010-tables
+      author: synexa
+      labels: baseline
+      changes:
+        - sqlFile:
+            path: sql/010-tables.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+
+  - changeSet:
+      id: 020-indexes
+      author: synexa
+      labels: baseline
+      changes:
+        - sqlFile:
+            path: sql/020-indexes.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+
+  - changeSet:
+      id: 030-foreign-keys
+      author: synexa
+      labels: baseline
+      changes:
+        - sqlFile:
+            path: sql/030-foreign-keys.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+
+  - changeSet:
+      id: 040-validation-constraints
+      author: synexa
+      labels: baseline
+      changes:
+        - sqlFile:
+            path: sql/040-validation-constraints.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+
+  - changeSet:
+      id: 050-reference-data
+      author: synexa
+      labels: baseline
+      changes:
+        - sqlFile:
+            path: sql/050-reference-data.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"

@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 070-optional-registration
+      author: synexa
+      labels: customer,engagement
+      changes:
+        - sqlFile:
+            path: ../sql/070-optional-registration.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true
