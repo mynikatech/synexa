@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 090-registration-completion
+      author: synexa
+      labels: customer,authentication
+      changes:
+        - sqlFile:
+            path: ../sql/090-registration-completion.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true

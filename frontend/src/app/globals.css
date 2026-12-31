@@ -81,3 +81,24 @@
 .cinematic-name{position:absolute;top:42px;left:14px;background:#081521df;padding:5px 9px;color:#a5edf0;text-transform:uppercase;letter-spacing:.09em;font-size:.74rem;font-weight:700}
 .cinematic-subtitle{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;padding:8px 12px;background:#07111ce6;color:#fff;font-size:clamp(.7rem,1.4vw,1rem);line-height:1.4;border-radius:3px;margin:0!important}
 .cinematic-camera-controls{justify-content:center;flex-wrap:wrap}
+
+/* Admin workspace: focus on one stage instead of a page of stacked editors. */
+.manual [hidden]{display:none!important}
+.admin-section-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0;position:sticky;top:0;z-index:15;background:#0b111e;padding:10px 0;border-bottom:1px solid #334156}
+.admin-section-nav>.button{flex:0 0 auto;width:auto}
+.admin-tabs{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;padding:5px;border:1px solid #344156;background:#0b1422;border-radius:7px;min-width:0}
+.admin-section-nav .admin-tabs{flex:1}
+.admin-tab{appearance:none;border:1px solid transparent;color:#b8c9d6;background:transparent;padding:10px 14px;border-radius:5px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center;white-space:normal}
+.admin-tab:hover:not(:disabled){background:#162638;color:#eaf2f7}
+.admin-tab.current{color:#07141c;background:#a7e8e8;border-color:#a7e8e8}
+.admin-tab:disabled{opacity:.42;cursor:not-allowed}
+.admin-tab:focus-visible{outline:2px solid #8de8ea;outline-offset:2px}
+.admin-footer{border-top:1px solid #344156;padding-top:12px}
+.admin-footer.manual-actions{justify-content:space-between;margin-bottom:0}
+.admin-table-scroll{overflow-x:auto;max-width:100%}
+.admin-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;background:#0c1724}
+.admin-table th,.admin-table td{border-bottom:1px solid #344156;padding:12px 10px;vertical-align:middle}
+.admin-table th{color:#b8c9d6;background:#142235;font-weight:600}
+.admin-table td .admin-tab{border-color:#344156;padding:7px 10px}
+.admin-pass{color:#a7e8e8;font-weight:600}
+@media(max-width:768px){.admin-section-nav{position:static}.admin-tabs{width:100%}.admin-tab{flex:1 1 110px;padding:9px 6px}.admin-section-nav .admin-tabs{flex:1 1 100%}.admin-table th,.admin-table td{padding:9px 7px}.admin-footer.manual-actions>.button{flex:1 1 130px}}

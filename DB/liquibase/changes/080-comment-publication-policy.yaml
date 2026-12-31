@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 080-comment-publication-policy
+      author: synexa
+      labels: customer,engagement,moderation
+      changes:
+        - sqlFile:
+            path: ../sql/080-comment-publication-policy.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true

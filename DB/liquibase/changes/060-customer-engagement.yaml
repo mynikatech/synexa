@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 060-customer-engagement
+      author: synexa
+      labels: customer
+      changes:
+        - sqlFile:
+            path: ../sql/060-customer-engagement.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true

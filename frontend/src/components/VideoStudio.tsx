@@ -3,7 +3,8 @@ import { PromoVisualEditor } from "./PromoVisualEditor";
 import { EvidenceChartEditor } from "./EvidenceChartEditor";
 import { chartProblem } from "@/lib/evidence-chart";
 import { narrationProblem } from "@/lib/spoken-dialogue";
-import { useState } from "react";
+import { useEffect,useState } from "react";
+import { AdminTabs } from "./AdminTabs";
 import Image from "next/image";
 import { CinematicPreview } from "./CinematicPreview";
 import { cinematicAvatars, cinematicCastValid, cinematicShotUrl, selectCinematic } from "@/lib/cinematic";
@@ -31,7 +32,8 @@ function load(c: ManualCouncil, product:VideoProduct="full"): {script: VideoScri
     return {script,error:"",saved:true};
   } catch { return {script:base,error:"Saved video draft could not be loaded. The council is unchanged; save explicitly to replace the separate video draft."}; }
 }
-export function VideoStudio({c,onBack}:{c:ManualCouncil;onBack:()=>void}) {
+export function VideoStudio({c,onBack,onDirtyChange}:{c:ManualCouncil;onBack:()=>void;onDirtyChange?:(dirty:boolean)=>void}) {
+  const [section,setSection]=useState<"script"|"cast"|"scenes"|"render">("script");
   const [product,setProduct]=useState<VideoProduct>("full");
   const [loaded] = useState(()=>load(c));
   const [script,setScript] = useState(loaded.script);
@@ -41,6 +43,7 @@ export function VideoStudio({c,onBack}:{c:ManualCouncil;onBack:()=>void}) {
   const [importText,setImportText] = useState("");
   const [reviewed,setReviewed] = useState(false);
   const [dirty,setDirty] = useState(false);
+  useEffect(()=>{onDirtyChange?.(dirty);},[dirty,onDirtyChange]);
   const scene = script.scenes.find(s=>s.id===selected) ?? script.scenes[0];
   const speaker=script.speakers.find(s=>s.id===scene.speakerId)!;
   const cinematicPromo=script.reelStyle==="cinematic-promo";
@@ -57,7 +60,7 @@ export function VideoStudio({c,onBack}:{c:ManualCouncil;onBack:()=>void}) {
     const draft=load(c,next);
     const inheritCinematic=next==="reel"&&draft.script.studioId==="cinematic";
     const inherited={...draft.script,speakers:script.speakers,studioId:inheritCinematic?"cinematic":script.studioId==="cinematic"&&draft.script.presentation==="recap"?"arena":script.studioId,avatarLook:script.avatarLook};
-    setProduct(next);setScript(draft.saved?draft.script:inherited.studioId==="cinematic"?selectCinematic(inherited):inherited);setSelected(draft.script.scenes[0].id);setReviewed(false);setDirty(false);setImportText("");setError(draft.error);setNotice("");
+    setSection("script");setProduct(next);setScript(draft.saved?draft.script:inherited.studioId==="cinematic"?selectCinematic(inherited):inherited);setSelected(draft.script.scenes[0].id);setReviewed(false);setDirty(false);setImportText("");setError(draft.error);setNotice("");
   }
   function regenerate(presentation:VideoPresentation){
     if(!window.confirm("Replace the current video script with a new draft from the locked council? Save the current draft first if needed."))return;
@@ -103,7 +106,7 @@ export function VideoStudio({c,onBack}:{c:ManualCouncil;onBack:()=>void}) {
   }
   return <div className="video-studio manual-stack">
     <div className="manual-actions">
-      <button className="button secondary" onClick={()=>{if(!dirty||window.confirm("Leave without saving the video draft?"))onBack();}}>← Council review</button>
+      <button className="button secondary" onClick={onBack}>← Council review</button>
       <button className="button secondary" onClick={save}>Save video draft</button>
       <button className="button" disabled={!reviewed} onClick={exportScript}>Export video script</button>
     </div>
@@ -116,6 +119,8 @@ export function VideoStudio({c,onBack}:{c:ManualCouncil;onBack:()=>void}) {
         <button className={"button "+(product==="condensed"?"":"secondary")} onClick={()=>switchProduct("condensed")}>Condensed YouTube debate</button>
         <button className={"button "+(product==="reel"?"":"secondary")} onClick={()=>switchProduct("reel")}>30-second social reel</button>
       </div>
+      <AdminTabs group="video" label="Video production sections" value={section} onChange={setSection} tabs={[{id:"script",label:"Script & format"},{id:"cast",label:"Casting & voices"},{id:"scenes",label:"Scenes & preview"},{id:"render",label:"Review & render"}]}/>
+      <div className="manual-stack" hidden={section!=="script"}>
       <div className="manual-actions">
         <button className="button" onClick={()=>regenerate(product==="full"?"debate":product)}>{product==="reel"?"Generate cinematic promotional teaser":product==="condensed"?"Generate condensed script":"Generate conversational script"}</button>
         <button className="button secondary" onClick={polishNarration}>Polish narration formatting</button>
@@ -139,12 +144,13 @@ export function VideoStudio({c,onBack}:{c:ManualCouncil;onBack:()=>void}) {
         <label className="manual-field"><span>Paste generated scenes JSON</span><textarea value={importText} onChange={e=>setImportText(e.target.value)} placeholder={'{"scenes":[...]}'} /></label>
         <button className="button secondary" disabled={!importText.trim()||(product==="reel"&&!cinematicPromo)} onClick={importScenes}>Import scenes</button>
       </details>
-      <details open>
-        <summary>Casting Studio · avatars, neural voices and reusable presets</summary>
+      </div>
+      <div className="manual-stack" hidden={section!=="cast"}>
+        <h3>Casting Studio</h3>
         <CastingStudio key={product} script={script} onChange={change}/>
-      </details>
+      </div>
     </div>
-    <div className="video-workspace">
+    <div className="video-workspace" hidden={section!=="scenes"}>
       <aside className="panel manual-nav">
         <h2>Scenes</h2>
         {script.scenes.map((s,i)=><button key={s.id} className={s.id===scene.id?"selected-nav":""} onClick={()=>setSelected(s.id)}><strong>{i+1}. {script.speakers.find(v=>v.id===s.speakerId)?.label}</strong><small>{s.headline} · {wordCount(s.narration)} words</small></button>)}
@@ -176,7 +182,7 @@ export function VideoStudio({c,onBack}:{c:ManualCouncil;onBack:()=>void}) {
         <p>{wordCount(scene.narration)} words · Audio file: {scene.id}.mp3 (or .wav)</p>
       </div>
     </div>
-    <div className="panel manual-stack">
+    <div className="panel manual-stack" hidden={section!=="render"}>
       <h2>Review and generate</h2>
       {warnings.map(w=><p className="warning" key={w}>{w}</p>)}
       <p>Confirm that the edited dialogue reflects the recorded council positions, protects private information and makes clear that narration is AI-generated. Video exports do not publish or change the council.</p>

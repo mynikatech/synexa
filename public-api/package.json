@@ -1,0 +1,28 @@
+{
+  "name": "synexa-public-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "start": "node --import tsx src/server.ts",
+    "publish": "node --import tsx src/cli.ts publish",
+    "unpublish": "node --import tsx src/cli.ts unpublish",
+    "test": "node --import tsx --test tests/customer-auth.test.ts tests/discovery.test.ts tests/guest-voting.test.ts tests/local-media.test.ts tests/otp-delivery.test.ts tests/publication.test.ts",
+    "typecheck": "tsc --noEmit",
+    "test:auth": "node --import tsx --test tests/customer-auth.test.ts tests/otp-delivery.test.ts"
+  },
+  "dependencies": {
+    "google-auth-library": "^11.4.1",
+    "pg": "^8.16.3",
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.5",
+    "typescript": "~5.9.2"
+  }
+}

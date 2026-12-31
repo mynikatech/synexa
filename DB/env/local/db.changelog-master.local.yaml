@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - property:
+      name: schemaName
+      value: synexadev
+  - property:
+      name: appRole
+      value: synexa_app_dev
+  - include:
+      file: ../../liquibase/baseline/000-initial-baseline.yaml
+      relativeToChangelogFile: true
+  - includeAll:
+      path: ../../liquibase/changes
+      endsWithFilter: .yaml
+      errorIfMissingOrEmpty: false
+      relativeToChangelogFile: true

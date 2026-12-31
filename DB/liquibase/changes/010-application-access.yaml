@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-application-access
+      author: synexa
+      labels: security
+      preConditions:
+        - sqlCheck:
+            expectedResult: "1"
+            sql: >-
+              SELECT CASE WHEN (
+                (current_database() = 'synexa_dev' AND current_user = 'synexa_dev_user'
+                  AND '${schemaName}' = 'synexadev' AND '${appRole}' = 'synexa_app_dev')
+                OR (current_database() = 'synexa' AND current_user = 'synexa_prod_user'
+                  AND '${schemaName}' = 'synexa' AND '${appRole}' = 'synexa_app_prod')
+              ) THEN 1 ELSE 0 END
+      changes:
+        - sqlFile:
+            path: ../sql/010-application-access.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            expandExpressions: true

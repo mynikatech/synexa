@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Synexa",
+    "slug": "synexa",
+    "version": "0.1.0",
+    "scheme": "synexa",
+    "userInterfaceStyle": "dark",
+    "orientation": "default",
+    "ios": {"supportsTablet": true, "bundleIdentifier": "com.mynikatech.synexa"},
+    "android": {"package": "com.mynikatech.synexa"},
+    "web": {"output": "single", "bundler": "metro"},
+    "plugins": ["expo-router", "expo-video"]
+  }
+}

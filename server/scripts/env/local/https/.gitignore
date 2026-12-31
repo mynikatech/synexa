@@ -1,0 +1,6 @@
+/certs/
+/logs/
+/runtime/
+/synexa.env
+/frontend.env
+/temp/

@@ -1,0 +1,6 @@
+# Copy to liquibase.prod.properties (ignored by Git).
+# Use the correct host. LOCAL and AWS DEV are different PostgreSQL instances.
+url=jdbc:postgresql://YOUR_APPROVED_RDS_HOST:5432/synexa
+username=synexa_prod_user
+password=
+# Alternative: LIQUIBASE_URL, LIQUIBASE_USERNAME, LIQUIBASE_PASSWORD.

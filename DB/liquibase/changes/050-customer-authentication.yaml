@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 050-customer-authentication
+      author: synexa
+      labels: customer,security
+      changes:
+        - sqlFile:
+            path: ../sql/050-customer-authentication.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true
