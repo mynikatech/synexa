@@ -14,17 +14,18 @@ export function Brand(){return <Link href="/" asChild><Pressable accessibilityRo
 export function Page({children,compact=false}:{children:React.ReactNode;compact?:boolean}){
   const {width}=useWindowDimensions();const wide=width>=820;const {demo}=useCatalog();const path=usePathname();const {user}=useSession();
   return <SafeAreaView style={s.safe} edges={["top","left","right","bottom"]}>
-    <View style={s.header}><View style={[s.headerInner,compact&&{paddingVertical:10},width<380&&{paddingHorizontal:12,gap:6}]}><Brand/><View style={[s.nav,width<380&&{gap:6}]}>
+    <View style={s.header}><View style={[s.headerInner,compact&&{paddingVertical:10},width<380&&{paddingHorizontal:12,gap:6}]}><Brand/><View style={[s.nav,width<480&&{gap:4}]}>
       <Link href="/" asChild><Pressable accessibilityRole="link" style={s.navButton}><Ionicons name="compass-outline" size={20} color={path==="/"?c.accent:c.muted}/>{wide&&<Text style={[s.navText,path==="/"&&{color:c.accent}]}>Explore</Text>}</Pressable></Link>
       <Link href="/about" asChild><Pressable accessibilityRole="link" style={s.navButton}><Ionicons name="information-circle-outline" size={21} color={path==="/about"?c.accent:c.muted}/>{wide&&<Text style={s.navText}>How it works</Text>}</Pressable></Link>
       <Link href="/topics" asChild><Pressable accessibilityRole="link" accessibilityLabel="Upcoming councils" style={s.navButton}><Ionicons name="bulb-outline" size={21} color={path==="/topics"?c.accent:c.muted}/>{wide&&<Text style={s.navText}>Topics</Text>}</Pressable></Link>
+      {user&&<Link href="/notifications" asChild><Pressable accessibilityRole="link" accessibilityLabel="Notifications" style={s.navButton}><Ionicons name="notifications-outline" size={21} color={path==="/notifications"?c.accent:c.muted}/>{wide&&<Text style={s.navText}>Notifications</Text>}</Pressable></Link>}
       <Link href="/account" asChild><Pressable accessibilityRole="link" accessibilityLabel={user?"My account":"Join Synexa"} style={s.navButton}><Ionicons name="person-circle-outline" size={23} color={c.accent}/>{wide&&<Text style={[s.navText,{color:c.accent}]}>{user?"My account":"Join Synexa"}</Text>}</Pressable></Link>
     </View></View></View>
     <ScrollView contentContainerStyle={{flexGrow:1}} keyboardShouldPersistTaps="handled">
       <View style={[s.main,{paddingHorizontal:wide?32:14,gap:compact?12:wide?24:17,paddingTop:compact?12:wide?24:16}]}>
         {demo&&<View style={s.demo}><Ionicons name="flask-outline" size={17} color={c.warm}/><Text style={s.demoText}>Local preview · illustrative content, not a live publication</Text></View>}
         {children}
-        <View style={s.footer}><Text style={s.muted}>SYNEXA · A Mynika Tech product</Text><Text style={s.footerCopy}>AI perspectives are not verified facts. Think critically.</Text></View>
+        <View style={s.footer}><Text style={s.muted}>SYNEXA · A Mynika Tech product</Text><Link href="/privacy" style={{color:c.accent,fontSize:12}}>Terms, privacy & community guidelines</Link><Text style={s.footerCopy}>AI perspectives are not verified facts. Think critically.</Text></View>
       </View>
     </ScrollView>
   </SafeAreaView>;

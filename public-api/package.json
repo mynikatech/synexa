@@ -10,7 +10,7 @@
     "start": "node --import tsx src/server.ts",
     "publish": "node --import tsx src/cli.ts publish",
     "unpublish": "node --import tsx src/cli.ts unpublish",
-    "test": "node --import tsx --test tests/customer-auth.test.ts tests/discovery.test.ts tests/guest-voting.test.ts tests/local-media.test.ts tests/otp-delivery.test.ts tests/publication.test.ts",
+    "test": "node --import tsx --test tests/customer-auth.test.ts tests/discovery.test.ts tests/guest-voting.test.ts tests/local-media.test.ts tests/otp-delivery.test.ts tests/publication.test.ts tests/production-readiness.test.ts tests/account-activity.test.ts",
     "typecheck": "tsc --noEmit",
     "test:auth": "node --import tsx --test tests/customer-auth.test.ts tests/otp-delivery.test.ts"
   },

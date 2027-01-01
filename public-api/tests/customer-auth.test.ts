@@ -359,7 +359,7 @@ async function registrationTestDb(){
   await engine.exec("CREATE ROLE synexa_dev_user LOGIN; CREATE ROLE synexa_app_dev LOGIN; CREATE SCHEMA synexadev AUTHORIZATION synexa_dev_user; SET ROLE synexa_dev_user;");
   for(const f of ["010-tables","020-indexes","030-foreign-keys","040-validation-constraints","050-reference-data"])await sql("baseline/sql/"+f+".sql");
   await engine.exec("CREATE TABLE synexadev.databasechangelog(id text);CREATE TABLE synexadev.databasechangeloglock(id int);");
-  for(const f of ["020-application-dml","030-anonymous-voting","040-council-functions","050-customer-authentication","060-customer-engagement","070-optional-registration","080-comment-publication-policy","090-registration-completion"])await sql("sql/"+f+".sql");
+  for(const f of ["020-application-dml","030-anonymous-voting","040-council-functions","050-customer-authentication","060-customer-engagement","070-optional-registration","080-comment-publication-policy","090-registration-completion","100-production-readiness","110-unified-customer-identity"])await sql("sql/"+f+".sql");
   await engine.exec("RESET ROLE; SET ROLE synexa_app_dev;");
   return {db,engine};
  }catch(e){await engine.close();throw e;}
@@ -427,7 +427,7 @@ test("Google callback with mocked identity exchange: local relay, nonce, PKCE, r
  const sample=JSON.parse(await readFile(new URL("../examples/demo-council.json",import.meta.url),"utf8"));
  await publish(db,sample);
  const redirectUri="http://localhost:4100/api/v1/auth/google/relay";
- type Flow={nonce:string;challenge:string;email:string;subject:string;verified:boolean;fail?:boolean};
+ type Flow={nonce:string;challenge:string;email:string;subject:string;verified:boolean;hd?:string;fail?:boolean};
  const responses=new Map<string,Flow>();
  let exchanges=0;
  const server=createApp(db,["https://synexa.local"],undefined,{secret:"ab".repeat(32)},{
@@ -440,7 +440,7 @@ test("Google callback with mocked identity exchange: local relay, nonce, PKCE, r
    assert.equal(input.clientId,"mock-client");assert.equal(input.redirectUri,redirectUri);
    assert.equal(createHash("sha256").update(input.codeVerifier).digest("base64url"),f.challenge);
    if(f.fail)throw new Error("Mock provider rejection");
-   return {iss:"https://accounts.google.com",aud:"mock-client",sub:f.subject,email:f.email,email_verified:f.verified,nonce:f.nonce,name:"Google Reader",iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+300};
+   return {iss:"https://accounts.google.com",aud:"mock-client",sub:f.subject,email:f.email,email_verified:f.verified,hd:f.hd,nonce:f.nonce,name:"Google Reader",iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+300};
   }
  });
  try{
@@ -494,12 +494,55 @@ test("Google callback with mocked identity exchange: local relay, nonce, PKCE, r
   const {challengeId}=await emailStart.json();
   const emailLogin=await request("/auth/email/verify",{challengeId,code:"012345"});
   assert.equal(emailLogin.status,200);assert.equal((await(await request("/auth/me",undefined,sessionCookie(emailLogin))).json()).user.user_id,me.user_id);
-  // Email-first identities must not be silently linked through a different Google subject.
+  // Gmail OTP-first account links exactly once to a verified Google subject.
   const mail=await request("/auth/email/start",{email:"email-first@gmail.com"});
   const mailId=(await mail.json()).challengeId;
-  assert.equal((await request("/auth/email/verify",{challengeId:mailId,code:"012345",displayName:"Email First",consent:true})).status,200);
-  const collision=await start("email-collision",{email:"email-first@gmail.com",subject:"other-subject"});
-  assert.equal((await request(collision.callback,undefined,collision.cookie)).headers.get("location"),"https://synexa.local/account?error=google");
+  const otpFirst=await request("/auth/email/verify",{challengeId:mailId,code:"012345",displayName:"Email First",consent:true});
+  assert.equal(otpFirst.status,200);
+  const originalCookie=sessionCookie(otpFirst)!;assert(originalCookie);
+  const original=(await(await request("/auth/me",undefined,originalCookie)).json()).user;
+  assert.equal((await request("/engagement/bookmarks",{slug:sample.slug,saved:true},originalCookie)).status,200);
+  assert.equal((await request(guestPoll,{revision:1,ballotType:"assessment",optionKey:"disagree"},originalCookie)).status,200);
+  const linked=await start("email-link",{email:"email-first@gmail.com",subject:"other-subject"});
+  const linkedResponse=await request(linked.callback,undefined,linked.cookie);
+  assert.equal(linkedResponse.headers.get("location"),"https://synexa.local/account?login=google");
+  const linkedCookie=sessionCookie(linkedResponse)!;assert(linkedCookie);
+  const linkedUser=(await(await request("/auth/me",undefined,linkedCookie)).json()).user;
+  assert.equal(linkedUser.user_id,original.user_id);assert.equal(linkedUser.display_name,"Email First");
+  assert.equal((await(await request("/engagement/bookmarks",undefined,linkedCookie)).json()).bookmarks[0].slug,sample.slug);
+  assert.equal((await(await request("/engagement/voting-history",undefined,linkedCookie)).json()).votes[0].choice,"Disagree");
+  const binding=await engine.query<{subject:string;user_id:string}>("SELECT subject,user_id::text FROM synexadev.user_identities WHERE user_id=$1",[original.user_id]);
+  assert.deepEqual(binding.rows,[{subject:"other-subject",user_id:original.user_id}]);
+  const linkedAgain=await start("email-link-again",{email:"email-first@gmail.com",subject:"other-subject"});
+  const repeat=await request(linkedAgain.callback,undefined,linkedAgain.cookie);
+  assert.equal((await(await request("/auth/me",undefined,sessionCookie(repeat))).json()).user.user_id,original.user_id);
+  const collision=await start("email-collision",{email:"email-first@gmail.com",subject:"conflicting-subject"});
+  const denied=await request(collision.callback,undefined,collision.cookie);
+  assert.equal(denied.headers.get("location"),"https://synexa.local/account?error=google");assert.equal(sessionCookie(denied),undefined);
   assert.equal((await engine.query("SELECT * FROM synexadev.users")).rows.length,2);
+  // A subject cannot be rebound to a second account even if its email claim changes.
+  const changedEmail=await start("changed-email",{email:"email-first@gmail.com",subject:"stable-user"});
+  const changed=await request(changedEmail.callback,undefined,changedEmail.cookie);
+  assert.equal((await(await request("/auth/me",undefined,sessionCookie(changed))).json()).user.user_id,me.user_id);
+  // OTP still works after linking; no new account or profile is created.
+  await engine.query("UPDATE synexadev.auth_challenges SET created_at=now()-interval '90 seconds' WHERE challenge_key=$1",[mailId]);
+  const otpAgain=await request("/auth/email/start",{email:"email-first@gmail.com"});
+  const otpAgainId=(await otpAgain.json()).challengeId;
+  const relogin=await request("/auth/email/verify",{challengeId:otpAgainId,code:"012345"});
+  assert.equal((await(await request("/auth/me",undefined,sessionCookie(relogin))).json()).user.user_id,original.user_id);
+  // No automatic linking for an existing non-Gmail account even with a valid Workspace identity.
+  const work=await request("/auth/email/start",{email:"reader@example.test"});
+  const workId=(await work.json()).challengeId;
+  assert.equal((await request("/auth/email/verify",{challengeId:workId,code:"012345",displayName:"Workspace reader",consent:true})).status,200);
+  const workspace=await start("workspace-existing",{email:"reader@example.test",subject:"workspace-reader",hd:"example.test"});
+  const workspaceDenied=await request(workspace.callback,undefined,workspace.cookie);
+  assert.equal(workspaceDenied.headers.get("location"),"https://synexa.local/account?error=google");assert.equal(sessionCookie(workspaceDenied),undefined);
+  const unverified=await engine.query<{id:string}>("INSERT INTO synexadev.users(email) VALUES ('unverified@gmail.com') RETURNING id::text");
+  const unverifiedFlow=await start("email-unverified-existing",{email:"unverified@gmail.com",subject:"unverified-existing"});
+  assert.equal((await request(unverifiedFlow.callback,undefined,unverifiedFlow.cookie)).headers.get("location"),"https://synexa.local/account?error=google");
+  assert.equal((await engine.query("SELECT * FROM synexadev.user_identities WHERE user_id=$1",[unverified.rows[0].id])).rows.length,0);
+  await engine.query("UPDATE synexadev.users SET status='suspended' WHERE id=$1",[original.user_id]);
+  const suspended=await start("suspended-linked",{email:"email-first@gmail.com",subject:"other-subject"});
+  assert.equal((await request(suspended.callback,undefined,suspended.cookie)).headers.get("location"),"https://synexa.local/account?error=google");
  }finally{await new Promise<void>(r=>server.close(()=>r()));await engine.close();}
 });

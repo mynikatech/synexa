@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 100-production-readiness
+      author: synexa
+      labels: customer,engagement,moderation
+      changes:
+        - sqlFile:
+            path: ../sql/100-production-readiness.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true
