@@ -113,7 +113,7 @@ export function createCustomerAuth(db:Database,origins:string[],cfg:AuthConfig){
     if(!claim||!email||claim.email_verified!==true||(!email.endsWith("@gmail.com")&&!claim.hd)||(claim as unknown as {nonce?:string}).nonce!==flow.nonce||!claim.sub)throw new Error("Invalid identity");
     const token=random();
     const result=await callDbFunction(db,"fn_finish_google_login",[email,safeName(claim.name)??email.split("@")[0].slice(0,80),claim.sub,true,hash(token),guest(req)]);
-    if(result.rows[0]?.fn_finish_google_login!==true)throw new Error("Account linking required");
+    if(result.rows[0]?.fn_finish_google_login!==true)throw new Error("Google account unavailable or identity conflict");
     const old=sessionDigest(req);if(old)await callDbFunction(db,"fn_logout_customer",[old]);
     res.setHeader("Set-Cookie",authCookies(token));redirectWeb(res,true);
    }catch{redirectWeb(res,false);}return;

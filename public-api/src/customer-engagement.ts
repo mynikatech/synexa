@@ -29,6 +29,25 @@ export function createCustomerEngagement(db:Database,origins:string[],config:Gue
   const comments=match&&match[1].length<=100?match:null;
   if(req.method==="GET"){
    if(req.headers.origin!==undefined&&!origins.includes(req.headers.origin)){send(403,{error:"Origin not allowed."});return;}
+   if(path==="/api/v1/engagement/account-settings"||path==="/api/v1/engagement/notifications"){
+    if(!session){send(401,{error:"Sign in first."});return;}
+    if(path.endsWith("/account-settings")){
+     const settings=(await callDbFunction(db,"fn_account_settings",[session])).rows[0];
+     send(settings?200:401,settings?{...settings,active_sessions:Number(settings.active_sessions)}:{error:"Sign in first."});return;
+    }
+    const before=new URL(req.url??"/","https://example.invalid").searchParams.get("before");
+    if(before!==null&&!validId(before)){send(400,{error:"Invalid notification page."});return;}
+    const rows=(await callDbFunction(db,"fn_list_notifications",[session,before])).rows;
+    const items=rows.slice(0,pageSize);send(200,{items,nextCursor:rows.length>pageSize?items[items.length-1].id:null});return;
+   }
+   if(path==="/api/v1/engagement/approved-topics"){
+    if(!session||(await callDbFunction(db,"fn_is_moderator",[session])).rows[0]?.fn_is_moderator!==true){send(403,{error:"Moderator access required."});return;}
+    send(200,{items:(await callDbFunction(db,"fn_list_approved_topics",[session])).rows});return;
+   }
+   if(path==="/api/v1/engagement/reports"||path==="/api/v1/engagement/moderation-audit"){
+    if(!session||(await callDbFunction(db,"fn_is_moderator",[session])).rows[0]?.fn_is_moderator!==true){send(403,{error:"Moderator access required."});return;}
+    send(200,{items:(await callDbFunction(db,path.endsWith("/reports")?"fn_list_reports":"fn_list_moderation_audit",[session])).rows});return;
+   }
    if(path==="/api/v1/engagement/comment-moderation"){
     if(!session||(await callDbFunction(db,"fn_is_moderator",[session])).rows[0]?.fn_is_moderator!==true){send(403,{error:"Moderator access required."});return;}
     const before=new URL(req.url??"/","https://example.invalid").searchParams.get("before");
@@ -76,7 +95,8 @@ export function createCustomerEngagement(db:Database,origins:string[],config:Gue
   }
   if(req.method!=="POST"){send(405,{error:"Method not allowed."});return;}
   if(!allowedMutation(req,origins)){send(403,{error:"Origin not allowed."});return;}
-  const publicWrite=!!comments||path==="/api/v1/engagement/topics"||path==="/api/v1/engagement/topic-vote";
+  const report=path==="/api/v1/engagement/report-comment";
+  const publicWrite=report||!!comments||path==="/api/v1/engagement/topics"||path==="/api/v1/engagement/topic-vote";
   if(!session&&!publicWrite){send(401,{error:"Sign in first."});return;}
   if(!session&&!guest){
    send(guestEnabled?409:503,{error:guestEnabled?"Refresh the page and allow cookies to participate.":"Guest engagement is not configured."});return;
@@ -85,12 +105,44 @@ export function createCustomerEngagement(db:Database,origins:string[],config:Gue
    // Persistent per-guest content limits are additionally enforced in SQL.
    // IP limits also constrain repeated cookie creation; topic votes are
    // idempotent per browser and topic, not proof of a unique human.
-   const kind=comments?"comment":path.endsWith("/topic-vote")?"vote":"suggest";
-   const [ipMax,visitorMax,window]=kind==="comment"?[20,5,3_600_000]:kind==="suggest"?[10,3,86_400_000]:[120,20,60_000];
+   const kind=report?"report":comments?"comment":path.endsWith("/topic-vote")?"vote":"suggest";
+   const [ipMax,visitorMax,window]=kind==="report"?[30,10,86_400_000]:kind==="comment"?[20,5,3_600_000]:kind==="suggest"?[10,3,86_400_000]:[120,20,60_000];
    if(!allow(kind+"-ip:"+ip,ipMax,window)||!allow(kind+"-guest:"+guest,visitorMax,window)){limited(Math.ceil(window/1000));return;}
   }
   const b=await jsonBody(req);if(!b){send(400,{error:"Invalid request."});return;}
   let ok=false;
+  if(path==="/api/v1/engagement/approved-topics"){
+   if((await callDbFunction(db,"fn_is_moderator",[session])).rows[0]?.fn_is_moderator!==true){send(403,{error:"Moderator access required."});return;}
+   if(!validId(b.id)||typeof b.slug!=="string"||b.slug.length>100||! /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(b.slug)){send(400,{error:"Invalid topic completion."});return;}
+   ok=(await callDbFunction(db,"fn_complete_topic",[session,b.id,b.slug])).rows[0]?.fn_complete_topic===true;
+   send(ok?200:409,ok?{ok:true}:{error:"Topic or published council unavailable."});return;
+  }
+  if(report){
+   if(!validId(b.id)||typeof b.reason!=="string"||!["spam","abuse","misinformation","other"].includes(b.reason)){send(400,{error:"Invalid report."});return;}
+   if(session&&!allow("report-account:"+session,20,86_400_000)){limited(86400);return;}
+   ok=(await callDbFunction(db,"fn_report_comment",[session,guest,b.id,b.reason])).rows[0]?.fn_report_comment===true;
+   send(ok?200:409,ok?{ok:true}:{error:"Report unavailable or daily limit reached."});return;
+  }
+  if(path==="/api/v1/engagement/reports"){
+   if((await callDbFunction(db,"fn_is_moderator",[session])).rows[0]?.fn_is_moderator!==true){send(403,{error:"Moderator access required."});return;}
+   if(!validId(b.id)||!["hide","dismiss"].includes(String(b.decision))){send(400,{error:"Invalid report decision."});return;}
+   ok=(await callDbFunction(db,"fn_resolve_report",[session,b.id,b.decision])).rows[0]?.fn_resolve_report===true;
+   send(ok?200:409,ok?{ok:true}:{error:"Report already reviewed."});return;
+  }
+  if(path==="/api/v1/engagement/account-settings"&&typeof b.replyNotifications==="boolean"&&typeof b.topicNotifications==="boolean"){
+   ok=(await callDbFunction(db,"fn_save_notification_preferences",[session,b.replyNotifications,b.topicNotifications])).rows[0]?.fn_save_notification_preferences===true;
+  }else if(path==="/api/v1/engagement/revoke-other-sessions"&&b.confirm===true){
+   ok=(await callDbFunction(db,"fn_revoke_other_sessions",[session])).rows[0]?.fn_revoke_other_sessions===true;
+  }else if(path==="/api/v1/engagement/account-deletion"&&typeof b.requested==="boolean"&&(!b.requested||b.confirmation==="DELETE")){
+   ok=(await callDbFunction(db,"fn_request_account_deletion",[session,b.requested])).rows[0]?.fn_request_account_deletion===true;
+  }else if(path==="/api/v1/engagement/notifications"&&(b.id===null||validId(b.id))){
+   ok=(await callDbFunction(db,"fn_read_notifications",[session,b.id])).rows[0]?.fn_read_notifications===true;
+  }else if(path==="/api/v1/engagement/account-settings"||path==="/api/v1/engagement/revoke-other-sessions"||path==="/api/v1/engagement/account-deletion"||path==="/api/v1/engagement/notifications"){
+   send(400,{error:"Invalid account request."});return;
+  }
+  if(["/api/v1/engagement/account-settings","/api/v1/engagement/revoke-other-sessions","/api/v1/engagement/account-deletion","/api/v1/engagement/notifications"].includes(path)){
+   send(ok?200:409,ok?{ok:true}:{error:"Could not save account changes."});return;
+  }
   if(path==="/api/v1/engagement/comment-moderation"){
    if((await callDbFunction(db,"fn_is_moderator",[session])).rows[0]?.fn_is_moderator!==true){send(403,{error:"Moderator access required."});return;}
    if(!validId(b.id)||typeof b.visible!=="boolean"){send(400,{error:"Invalid moderation request."});return;}

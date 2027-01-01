@@ -56,6 +56,7 @@ function CommentText({item,reply=false}:{item:Comment;reply?:boolean}){
 }
 export function CouncilEngagement({slug,demo}:{slug:string;demo:boolean}){
  const {user,loading:sessionLoading}=useSession();
+ const [reportId,setReportId]=useState<string|null>(null),[reported,setReported]=useState<string[]>([]);
  const [comments,setComments]=useState<Comment[]>([]);
  const [cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[ready,setReady]=useState(false),[approvalRequired,setApprovalRequired]=useState(true);
  const [threads,setThreads]=useState<Record<string,Thread>>({});
@@ -76,7 +77,7 @@ export function CouncilEngagement({slug,demo}:{slug:string;demo:boolean}){
  }
  useEffect(()=>{
   scope.current++;requestInProgress.current=false;threadRequests.current.clear();writing.current=false;
-  setComments([]);setThreads({});setCursor(null);setReady(false);setReplyTo(null);setReplyBody("");setBody("");setExpanded(false);setBusy(false);setNotice("");setError("");
+  setReportId(null);setReported([]);setComments([]);setThreads({});setCursor(null);setReady(false);setReplyTo(null);setReplyBody("");setBody("");setExpanded(false);setBusy(false);setNotice("");setError("");
   if(!demo)void loadComments();
   return()=>{scope.current++;};
  },[slug,user?.user_id,demo]);
@@ -114,8 +115,16 @@ export function CouncilEngagement({slug,demo}:{slug:string;demo:boolean}){
   }catch(e){if(scope.current===current)setError(e instanceof Error?e.message:"Could not post. Try again.");}
   finally{if(scope.current===current){writing.current=false;setBusy(false);}}
  }
+ async function report(id:string,reason:string){
+  if(writing.current)return;const current=scope.current;writing.current=true;setBusy(true);setError("");
+  try{await ensureGuestBrowser();await customerRequest("engagement/report-comment",{id,reason});if(scope.current===current){setReported(old=>[...old,id]);setReportId(null);}}
+  catch(e){if(scope.current===current)setError(e instanceof Error?e.message:"Could not report comment.");}
+  finally{if(scope.current===current){writing.current=false;setBusy(false);}}
+ }
  const unavailable=busy||!ready||sessionLoading||loading||Object.values(threads).some(t=>t.loading);
  const nameField=()=><TextInput accessibilityLabel="Guest display name (optional)" placeholder="Display name (optional)" placeholderTextColor={c.muted} maxLength={80} value={displayName} onChangeText={setDisplayName} style={[fields.input,u.nameInput]}/>;
+ const reportControl=(id:string)=><View style={{gap:3}}>{reported.includes(id)?<Text style={s.meta}>Reported for review</Text>:reportId===id?<View style={{flexDirection:"row",flexWrap:"wrap",gap:4}}>
+  {([["spam","Spam"],["abuse","Abuse"],["misinformation","Misleading"],["other","Other"]] as const).map(([reason,label])=><Action key={reason} label={label} disabled={unavailable} onPress={()=>void report(id,reason)}/>)}<Action label="Cancel" disabled={busy} onPress={()=>setReportId(null)}/></View>:<Action label="Report" icon="flag-outline" disabled={unavailable} onPress={()=>setReportId(id)}/>}</View>;
  const openReply=(id:string)=>{if(replyTo!==id)setReplyBody("");setReplyTo(id);setNotice("");};
  if(demo)return null;
  return <View style={{gap:9}}>
@@ -134,11 +143,11 @@ export function CouncilEngagement({slug,demo}:{slug:string;demo:boolean}){
     <CommentText item={item}/>
     {!!notice&&noticeParent===item.id&&<Text accessibilityRole="alert" style={[fields.notice,{marginLeft:42}]}>{notice}</Text>}
     <View style={u.commentActions}>
-     <Action label="Reply" disabled={unavailable} onPress={()=>openReply(item.id)}/>
+     <Action label="Reply" disabled={unavailable} onPress={()=>openReply(item.id)}/>{reportControl(item.id)}
      {count>0&&<Action label={thread?.open?"Hide replies":count+" "+(count===1?"reply":"replies")} icon={thread?.open?"chevron-up":"chevron-down"} disabled={busy||!!thread?.loading} onPress={()=>thread?.open?setThreads(old=>({...old,[item.id]:{...old[item.id],open:false}})):void loadReplies(item.id)}/>}
     </View>
     {thread?.open&&<View style={u.thread}>
-     {thread.items.map(reply=><CommentText key={reply.id} item={reply} reply/>)}
+     {thread.items.map(reply=><View key={reply.id}><CommentText item={reply} reply/>{reportControl(reply.id)}</View>)}
      {thread.loading&&<Text style={s.muted}>Loading replies…</Text>}
      {thread.nextCursor&&<Action label="More replies" disabled={busy||thread.loading} onPress={()=>void loadReplies(item.id,thread.nextCursor)}/>}
     </View>}

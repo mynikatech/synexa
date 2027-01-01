@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 110-unified-customer-identity
+      author: synexa
+      labels: customer,authentication
+      changes:
+        - sqlFile:
+            path: ../sql/110-unified-customer-identity.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
+            expandExpressions: true
